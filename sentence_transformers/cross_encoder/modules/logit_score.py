@@ -46,7 +46,9 @@ class LogitScore(Module):
         logits = features[self.module_input_name][:, -1]
 
         if self.false_token_id is None:
-            scores = logits[:, self.true_token_id]
+            # Raw-score prediction retains each batch's scores. A view would keep the full
+            # vocabulary logits alive until all batches have been concatenated.
+            scores = logits[:, self.true_token_id].clone()
         else:
             scores = logits[:, self.true_token_id] - logits[:, self.false_token_id]
 
