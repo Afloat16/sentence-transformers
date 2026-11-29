@@ -1237,7 +1237,7 @@ class BaseTrainer(Trainer, ABC):
             batch = transform(batch)
 
         # Return if 1) the batch has no columns, 2) if it's empty, or 3) if there is no dataset name
-        if not batch or not list(batch.values())[0] or dataset_name is None:
+        if not batch or len(next(iter(batch.values()))) == 0 or dataset_name is None:
             return batch
 
         # Add the dataset name to the batch
