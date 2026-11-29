@@ -35,8 +35,11 @@ class WeightedLayerPooling(Module):
         if ft_all_layers is None:
             return features
 
-        all_layer_embedding = torch.stack(ft_all_layers)
-        all_layer_embedding = all_layer_embedding[self.layer_start :, :, :, :]  # Start from 4th layers output
+        # Match stack's original type promotion even if an excluded layer uses a wider dtype.
+        dtype = ft_all_layers[0].dtype
+        for layer in ft_all_layers[1:]:
+            dtype = torch.promote_types(dtype, layer.dtype)
+        all_layer_embedding = torch.stack(ft_all_layers[self.layer_start :]).to(dtype=dtype)
 
         weight_factor = self.layer_weights.unsqueeze(-1).unsqueeze(-1).unsqueeze(-1).expand(all_layer_embedding.size())
         weighted_average = (weight_factor * all_layer_embedding).sum(dim=0) / self.layer_weights.sum()
