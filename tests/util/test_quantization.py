@@ -289,6 +289,64 @@ def test_semantic_search_faiss_preserves_inner_product_metric(corpus_precision: 
     ]
 
 
+@skip_without_faiss
+@pytest.mark.parametrize("rescore", [True, False])
+@pytest.mark.parametrize("exact", [True, False])
+@pytest.mark.parametrize("reuse_index", [True, False])
+@pytest.mark.parametrize("calibration_source", ["ranges", "calibration_embeddings"])
+def test_faiss_uint8_retrieves_best_candidate_before_rescoring(rescore, exact, reuse_index, calibration_source):
+    """An unsigned query offset must not push the best document outside the rescoring pool."""
+    ranges = np.array([[-1, -1], [1, 1]], dtype=np.float32)
+    corpus = np.array([[0.8, -0.6], [0.6, 0.8], [0.28, 0.96]], dtype=np.float32)
+    queries = np.array([[1, 0], [-1, 0]], dtype=np.float32)
+    quantized = quantize_embeddings(corpus, "uint8", ranges=ranges)
+    kwargs = {"corpus_embeddings": quantized}
+    if reuse_index:
+        _, _, index = semantic_search_faiss(
+            quantize_embeddings(queries, "uint8", ranges=ranges),
+            corpus_embeddings=quantized,
+            corpus_precision="uint8",
+            rescore=False,
+            exact=exact,
+            output_index=True,
+        )
+        kwargs = {"corpus_index": index}
+
+    results, _ = semantic_search_faiss(
+        queries,
+        **kwargs,
+        corpus_precision="uint8",
+        top_k=1,
+        rescore=rescore,
+        rescore_multiplier=2,  # The old query quantization excludes document 0 even from the top two.
+        exact=exact,
+        **{calibration_source: ranges},
+    )
+    restored = quantized.astype(np.float32) * ((ranges[1] - ranges[0]) / 255) + ranges[0]
+    expected_scores = queries @ restored.T
+    for hits, scores in zip(results, expected_scores):
+        expected_id = int(scores.argmax())
+        assert hits[0]["corpus_id"] == expected_id
+        assert hits[0]["score"] == pytest.approx(scores[expected_id], abs=1e-6)
+
+
+@skip_without_faiss
+@pytest.mark.parametrize("rescore", [True, False])
+def test_faiss_uint8_candidate_retrieval_preserves_per_dimension_scales(rescore):
+    ranges = np.array([[-10, -10, 2], [245, 117.5, 2]], dtype=np.float32)
+    corpus = np.array([[4, 0, 2], [0, 1, 2], [0, 0.5, 2]], dtype=np.float32)
+    results, _ = semantic_search_faiss(
+        np.array([[1, 3, 2]], dtype=np.float32),
+        corpus_embeddings=quantize_embeddings(corpus, "uint8", ranges=ranges),
+        corpus_precision="uint8",
+        ranges=ranges,
+        top_k=1,
+        rescore_multiplier=1,
+        rescore=rescore,
+    )
+    assert results[0] == [{"corpus_id": 0, "score": pytest.approx(8.0)}]
+
+
 @pytest.mark.parametrize(
     ("search_fn", "precision"),
     [

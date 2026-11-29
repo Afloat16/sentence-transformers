@@ -40,8 +40,8 @@ def semantic_search_faiss(
     Only if these conditions are true, will we search for `top_k * rescore_multiplier` samples and then rescore to only
     keep `top_k`.
 
-    Scalar-quantized candidates are dequantized before rescoring. Use the same `ranges` or
-    `calibration_embeddings` that were used to quantize the corpus.
+    Float queries against a uint8 corpus use the corpus calibration for both candidate retrieval and
+    rescoring. Use the same `ranges` or `calibration_embeddings` that were used to quantize the corpus.
 
     Args:
         query_embeddings: Embeddings of the query sentences. Ideally not
@@ -122,10 +122,9 @@ def semantic_search_faiss(
 
         corpus_index.add(corpus_embeddings)
 
-    # If rescoring is enabled and the query embeddings are in float32, we need to quantize them
-    # to the same precision as the corpus embeddings. Also update the top_k value to account for the
-    # rescore_multiplier
+    # Prepare queries for the index and oversample candidates when rescoring.
     rescore_embeddings = None
+    score_offsets = None
     k = top_k
     if query_embeddings.dtype not in (np.uint8, np.int8):
         if rescore:
@@ -139,14 +138,24 @@ def semantic_search_faiss(
                     'and pass `corpus_precision="..."` to `semantic_search_faiss`.'
                 )
 
-        if rescore_embeddings is not None and corpus_precision == "uint8" and ranges is None:
-            ranges = _get_quantization_ranges(query_embeddings, corpus_precision, calibration_embeddings)
-        query_embeddings = quantize_embeddings(
-            query_embeddings,
-            precision=corpus_precision,
-            ranges=ranges,
-            calibration_embeddings=calibration_embeddings,
-        )
+        if corpus_precision == "uint8":
+            if ranges is None:
+                ranges = _get_quantization_ranges(query_embeddings, corpus_precision, calibration_embeddings)
+            ranges = ranges.astype(np.float32, copy=False)
+            steps = (ranges[1] - ranges[0]) / 255
+            steps = np.where(steps == 0, 1, steps)
+            # q @ (codes * steps + starts) = (q * steps) @ codes + q @ starts.
+            # The last term is constant across documents: quantizing q instead would change the ranking.
+            if rescore_embeddings is None:
+                score_offsets = query_embeddings @ ranges[0]
+            query_embeddings = query_embeddings.astype(np.float32, copy=False) * steps
+        else:
+            query_embeddings = quantize_embeddings(
+                query_embeddings,
+                precision=corpus_precision,
+                ranges=ranges,
+                calibration_embeddings=calibration_embeddings,
+            )
     elif rescore:
         logger.warning(
             "Rescoring is enabled but the query embeddings are quantized. Either pass `rescore=False` or don't quantize the query embeddings."
@@ -155,6 +164,8 @@ def semantic_search_faiss(
     # Perform the search using the FAISS index
     start_t = time.time()
     scores, indices = corpus_index.search(query_embeddings, k)
+    if score_offsets is not None:
+        scores = scores + score_offsets[:, None]
 
     # If rescoring is enabled, we need to rescore the results using the rescore_embeddings
     if rescore_embeddings is not None:
