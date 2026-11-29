@@ -116,8 +116,9 @@ class SparseMSEEvaluator(MSEEvaluator):
     ) -> dict[str, float]:
         self.sparsity_stats = defaultdict(list)
         metrics = super().evaluate(model=model, output_path=output_path, epoch=epoch, steps=steps)
+        # Weight the shorter final batch by its number of embeddings.
         for key, value in self.sparsity_stats.items():
-            self.sparsity_stats[key] = sum(value) / len(value)
+            self.sparsity_stats[key] = sum(value) / max(1, len(self.target_sentences))
 
         metrics.update(self.sparsity_stats)
         logger.info(
@@ -135,7 +136,7 @@ class SparseMSEEvaluator(MSEEvaluator):
         embeddings = model.encode(
             sentences,
             batch_size=self.batch_size,
-            show_progress_bar=self.show_progress_bar,
+            show_progress_bar=kwargs.pop("show_progress_bar", self.show_progress_bar),
             convert_to_sparse_tensor=False,
             save_to_cpu=True,
             max_active_dims=self.max_active_dims,
@@ -143,7 +144,7 @@ class SparseMSEEvaluator(MSEEvaluator):
         )
         stat = model.sparsity(embeddings)
         for key, value in stat.items():
-            self.sparsity_stats[key].append(value)
+            self.sparsity_stats[key].append(value * max(1, len(embeddings)))
         return embeddings
 
     def get_config_dict(self) -> dict[str, Any]:

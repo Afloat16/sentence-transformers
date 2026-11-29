@@ -4,6 +4,7 @@ import logging
 from typing import TYPE_CHECKING
 
 import numpy as np
+from tqdm.autonotebook import trange
 
 from sentence_transformers.base.evaluation.evaluator import BaseEvaluator
 
@@ -89,11 +90,18 @@ class MSEEvaluatorFromDataFrame(BaseEvaluator):
         for src_lang, trg_lang in self.combinations:
             src_sentences, trg_sentences = self.data[(src_lang, trg_lang)]
 
-            src_embeddings = np.asarray([self.teacher_embeddings[sent] for sent in src_sentences])
-            trg_embeddings = np.asarray(self.embed_inputs(model, trg_sentences))
-
-            mse = ((src_embeddings - trg_embeddings) ** 2).mean()
-            mse *= 100
+            squared_error = 0.0
+            for start in trange(
+                0, len(trg_sentences), self.batch_size, disable=not logger.isEnabledFor(logging.INFO), desc="Batches"
+            ):
+                src_embeddings = np.asarray(
+                    [self.teacher_embeddings[sent] for sent in src_sentences[start : start + self.batch_size]]
+                )
+                trg_embeddings = np.asarray(
+                    self.embed_inputs(model, trg_sentences[start : start + self.batch_size], show_progress_bar=False)
+                )
+                squared_error += ((src_embeddings - trg_embeddings) ** 2).mean().item() * len(trg_embeddings)
+            mse = 100 * squared_error / len(trg_sentences) if trg_sentences else float("nan")
             mse_scores.append(mse)
 
             logger.info(f"MSE evaluation on {self.name} dataset - {src_lang}-{trg_lang}:")

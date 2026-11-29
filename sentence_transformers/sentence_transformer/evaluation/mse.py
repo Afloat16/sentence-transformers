@@ -3,6 +3,8 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
+from tqdm.autonotebook import trange
+
 from sentence_transformers.base.evaluation.evaluator import BaseEvaluator
 
 if TYPE_CHECKING:
@@ -104,10 +106,17 @@ class MSEEvaluator(BaseEvaluator):
     def evaluate(
         self, model: SentenceTransformer, output_path: str | None = None, epoch=-1, steps=-1
     ) -> dict[str, float]:
-        target_embeddings = self.embed_inputs(model, self.target_sentences)
-
-        mse = ((self.source_embeddings - target_embeddings) ** 2).mean()
-        mse = (mse * 100).item()
+        squared_error = 0.0
+        # Keep the empty-input result, and show one progress bar for the entire evaluation.
+        for start in trange(
+            0, max(1, len(self.target_sentences)), self.batch_size, disable=not self.show_progress_bar, desc="Batches"
+        ):
+            target_embeddings = self.embed_inputs(
+                model, self.target_sentences[start : start + self.batch_size], show_progress_bar=False
+            )
+            source_embeddings = self.source_embeddings[start : start + self.batch_size]
+            squared_error += ((source_embeddings - target_embeddings) ** 2).mean().item() * len(target_embeddings)
+        mse = 100 * squared_error / len(self.target_sentences) if len(self.target_sentences) else float("nan")
 
         logger.info(f"MSE (*100):\t{mse:4f}")
 
@@ -123,7 +132,7 @@ class MSEEvaluator(BaseEvaluator):
         return model.encode(
             sentences,
             batch_size=self.batch_size,
-            show_progress_bar=self.show_progress_bar,
+            show_progress_bar=kwargs.pop("show_progress_bar", self.show_progress_bar),
             convert_to_numpy=True,
             truncate_dim=self.truncate_dim,
             **kwargs,
