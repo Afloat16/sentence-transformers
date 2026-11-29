@@ -201,12 +201,18 @@ class ADRMSELoss(nn.Module):
         # documents sharing a label share a fractional target rank that the ApproxRank
         # can attain when the model assigns tied docs equal scores. Padded positions are
         # excluded from the counts via the mask and are masked out of the loss later.
-        labels_j = labels_matrix.unsqueeze(1)
-        labels_i = labels_matrix.unsqueeze(2)
-        valid_j = mask.unsqueeze(1)
-        greater = ((labels_j > labels_i) & valid_j).sum(dim=-1).float()
-        equal = ((labels_j == labels_i) & valid_j).sum(dim=-1).float()
-        true_ranks = greater + (equal + 1.0) / 2.0
+        # Sorting once and locating each tie's boundaries avoids two (batch, docs, docs)
+        # label-comparison tensors. Student approximate ranks below remain pairwise.
+        nan_labels = labels_matrix.isnan()
+        valid_labels = mask & ~nan_labels
+        sorted_labels = (-labels_matrix.masked_fill(~valid_labels, -torch.inf)).sort(dim=-1).values
+        num_valid = valid_labels.sum(dim=-1, keepdim=True)
+        left = torch.searchsorted(sorted_labels, -labels_matrix).minimum(num_valid)
+        right = torch.searchsorted(sorted_labels, -labels_matrix, right=True).minimum(num_valid)
+        greater = left.float()
+        equal = (right - left).float()
+        # NaNs compare neither greater nor equal, matching the original counting semantics.
+        true_ranks = torch.where(nan_labels, 0.5, greater + (equal + 1.0) / 2.0)
 
         approx_ranks = self.approximate_ranks(logits_matrix, mask)
 
