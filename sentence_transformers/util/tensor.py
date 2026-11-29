@@ -410,9 +410,10 @@ def compute_count_vector(embeddings: torch.Tensor) -> torch.Tensor:
         # Batch case
         if embeddings.values().numel() > 0:
             indices = embeddings.indices()
-            # Count how many samples have non-zero values in each dimension
-            unique_dims, counts = torch.unique(indices[1], return_counts=True)
-            count_vector[unique_dims] = counts.int()
+            # Coalescing makes each (sample, dimension) unique, so count dimensions directly
+            # without sorting a second copy of every stored coordinate.
+            ones = count_vector.new_ones(1).expand_as(indices[1])
+            count_vector.index_add_(0, indices[1], ones)
 
         return count_vector
     else:
