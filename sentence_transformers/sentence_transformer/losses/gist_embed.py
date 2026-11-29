@@ -13,6 +13,22 @@ from sentence_transformers.sentence_transformer.modules import StaticEmbedding
 from sentence_transformers.util import all_gather_with_grad, batch_to_device, get_rank
 
 
+def _cosine_similarity_matrix(embed1: Tensor, embed2: Tensor, eps: float) -> Tensor:
+    """Compute pairwise cosine scores without broadcasting the embedding dimension."""
+    dtype = torch.promote_types(embed1.dtype, embed2.dtype)
+    embed1, embed2 = embed1.to(dtype), embed2.to(dtype)
+    norm1 = torch.linalg.vector_norm(embed1, dim=-1, keepdim=True).clone()
+    norm2 = torch.linalg.vector_norm(embed2, dim=-1, keepdim=True).clone()
+    # Match cosine_similarity's epsilon handling, including its gradients below eps.
+    with torch.no_grad():
+        norm1.clamp_min_(eps)
+        norm2.clamp_min_(eps)
+    normalized1, normalized2 = embed1 / norm1, embed2 / norm2
+    # Cosine similarity is not an autocast matmul: keep the normalization's dtype.
+    with torch.autocast(device_type=embed1.device.type, enabled=False):
+        return normalized1 @ normalized2.T
+
+
 class GISTEmbedLoss(nn.Module):
     def __init__(
         self,
@@ -142,7 +158,7 @@ class GISTEmbedLoss(nn.Module):
                 parameter.requires_grad_(False)
 
     def sim_matrix(self, embed1: Tensor, embed2: Tensor) -> Tensor:
-        return self.similarity_fct(embed1.unsqueeze(1), embed2.unsqueeze(0))
+        return _cosine_similarity_matrix(embed1, embed2, self.similarity_fct.eps)
 
     def forward(self, sentence_features: Iterable[dict[str, Tensor]], labels: Tensor) -> Tensor:
         sentence_features = list(sentence_features)
