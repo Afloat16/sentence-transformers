@@ -168,6 +168,9 @@ class WordEmbeddings(InputModule):
         embeddings_dimension = None
         vocab = []
         embeddings = []
+        # The embedding parameters use the Torch default dtype. Avoid FP64 parsing buffers
+        # for the usual FP32 case, while retaining full precision for other defaults.
+        embedding_dtype = np.float32 if torch.get_default_dtype() == torch.float32 else np.float64
 
         with (
             gzip.open(embeddings_file_path, "rt", encoding="utf8")
@@ -186,7 +189,7 @@ class WordEmbeddings(InputModule):
                 if embeddings_dimension is None:
                     embeddings_dimension = len(split) - 1
                     vocab.append("PADDING_TOKEN")
-                    embeddings.append(np.zeros(embeddings_dimension))
+                    embeddings.append(np.zeros(embeddings_dimension, dtype=embedding_dtype))
 
                 if (
                     len(split) - 1
@@ -196,7 +199,7 @@ class WordEmbeddings(InputModule):
                     )
                     continue
 
-                vector = np.array([float(num) for num in split[1:]])
+                vector = np.array(split[1:], dtype=embedding_dtype)
                 embeddings.append(vector)
                 vocab.append(word)
 
