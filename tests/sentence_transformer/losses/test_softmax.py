@@ -43,6 +43,86 @@ def test_model_dtypes(model: SentenceTransformer, features: list[dict[str, torch
         assert parameter.grad.abs().sum() > 0
 
 
+@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16, torch.float32, torch.float64])
+@pytest.mark.parametrize("pair_feature,scale", [("difference", 40000.0), ("multiplication", 400.0)])
+def test_pair_features_promote_before_arithmetic(
+    model: SentenceTransformer,
+    features: list[dict[str, torch.Tensor]],
+    dtype: torch.dtype,
+    pair_feature: str,
+    scale: float,
+) -> None:
+    with torch.no_grad():
+        next(model.parameters()).copy_(torch.tensor([[0, 0], [scale, -scale], [-scale, scale], [scale, scale]]))
+    model.to(dtype=dtype)
+    loss = SoftmaxLoss(
+        model,
+        embedding_dimension=2,
+        num_labels=3,
+        concatenation_sent_difference=pair_feature == "difference",
+        concatenation_sent_multiplication=pair_feature == "multiplication",
+    )
+
+    reps, logits = loss(features, None)
+    assert all(rep.dtype == dtype for rep in reps)
+    arithmetic_dtype = torch.promote_types(dtype, loss.classifier.weight.dtype)
+    a, b = (rep.to(arithmetic_dtype) for rep in reps)
+    pair_values = torch.abs(a - b) if pair_feature == "difference" else a * b
+    expected = loss.classifier(torch.cat([a, b, pair_values], dim=-1).to(loss.classifier.weight.dtype))
+    assert torch.isfinite(logits).all()
+    torch.testing.assert_close(logits, expected)
+
+    value = loss(features, torch.tensor([0, 2]))
+    assert torch.isfinite(value)
+    value.backward()
+    for parameter in (loss.classifier.weight, next(model.parameters())):
+        assert parameter.grad is not None
+        assert torch.isfinite(parameter.grad).all()
+
+
+@pytest.mark.skipif(not is_training_available(), reason="Training requires datasets and accelerate")
+def test_trainer_with_half_precision_pair_products(model: SentenceTransformer, tmp_path) -> None:
+    from datasets import Dataset
+
+    from sentence_transformers import SentenceTransformerTrainer, SentenceTransformerTrainingArguments
+
+    with torch.no_grad():
+        next(model.parameters()).mul_(16)
+    model = SentenceTransformer(modules=[model[0], Pooling(2, "mean_sqrt_len_tokens")], device="cpu").half()
+    loss = SoftmaxLoss(model, embedding_dimension=2, num_labels=3, concatenation_sent_multiplication=True)
+    dataset = Dataset.from_dict(
+        {
+            "sentence1": ["red " * 400, "blue " * 400],
+            "sentence2": ["green " * 400, "red blue " * 200],
+            "label": [0, 2],
+        }
+    )
+    trainer = SentenceTransformerTrainer(
+        model=model,
+        loss=loss,
+        train_dataset=dataset,
+        args=SentenceTransformerTrainingArguments(
+            output_dir=str(tmp_path),
+            max_steps=1,
+            per_device_train_batch_size=2,
+            use_cpu=True,
+            adam_epsilon=1e-4,
+            save_strategy="no",
+            logging_strategy="no",
+            logging_nan_inf_filter=False,
+            report_to="none",
+            disable_tqdm=True,
+        ),
+    )
+
+    result = trainer.train()
+
+    assert result.global_step == 1
+    assert torch.isfinite(torch.tensor(result.training_loss))
+    for parameter in loss.parameters():
+        assert torch.isfinite(parameter).all()
+
+
 def test_probability_labels_match_cross_entropy(
     model: SentenceTransformer, features: list[dict[str, torch.Tensor]]
 ) -> None:

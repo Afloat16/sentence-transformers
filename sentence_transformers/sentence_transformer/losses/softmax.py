@@ -132,6 +132,10 @@ class SoftmaxLoss(nn.Module):
     ) -> Tensor | tuple[Tensor, Tensor]:
         reps = embed_columns(self.model, sentence_features)
         rep_a, rep_b = reps
+        # Promote before pairwise arithmetic: casting an overflowed half-precision
+        # product or difference at the classifier boundary cannot recover it.
+        rep_a = rep_a.to(torch.promote_types(rep_a.dtype, self.classifier.weight.dtype))
+        rep_b = rep_b.to(torch.promote_types(rep_b.dtype, self.classifier.weight.dtype))
 
         vectors_concat = []
         if self.concatenation_sent_rep:
