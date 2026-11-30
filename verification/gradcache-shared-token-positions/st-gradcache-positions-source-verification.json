@@ -1,0 +1,113 @@
+{
+  "sha": "8aea08479fa657f77094c660bdabeece2d2973c5",
+  "node_id": "C_kwDOU5AhJtoAKDhhZWEwODQ3OWZhNjU3Zjc3MDk0YzY2MGJkYWJlZWNlMmQyOTczYzU",
+  "commit": {
+    "author": {
+      "name": "Afloat",
+      "email": "ShuffleMonkey@163.com",
+      "date": "2026-11-30T05:21:39Z"
+    },
+    "committer": {
+      "name": "Afloat",
+      "email": "ShuffleMonkey@163.com",
+      "date": "2026-11-30T05:21:39Z"
+    },
+    "message": "fix: retain shared token inputs across gradient-cache mini-batches",
+    "tree": {
+      "sha": "92ec176997c928abbb33beb8735df03b92aa0c26",
+      "url": "https://api.github.com/repos/Afloat16/sentence-transformers/git/trees/92ec176997c928abbb33beb8735df03b92aa0c26"
+    },
+    "url": "https://api.github.com/repos/Afloat16/sentence-transformers/git/commits/8aea08479fa657f77094c660bdabeece2d2973c5",
+    "comment_count": 0,
+    "verification": {
+      "verified": false,
+      "reason": "unsigned",
+      "signature": null,
+      "payload": null,
+      "verified_at": null
+    }
+  },
+  "url": "https://api.github.com/repos/Afloat16/sentence-transformers/commits/8aea08479fa657f77094c660bdabeece2d2973c5",
+  "html_url": "https://github.com/Afloat16/sentence-transformers/commit/8aea08479fa657f77094c660bdabeece2d2973c5",
+  "comments_url": "https://api.github.com/repos/Afloat16/sentence-transformers/commits/8aea08479fa657f77094c660bdabeece2d2973c5/comments",
+  "author": {
+    "login": "Afloat16",
+    "id": 132809511,
+    "node_id": "U_kgDOB-qDJw",
+    "avatar_url": "https://avatars.githubusercontent.com/u/132809511?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/Afloat16",
+    "html_url": "https://github.com/Afloat16",
+    "followers_url": "https://api.github.com/users/Afloat16/followers",
+    "following_url": "https://api.github.com/users/Afloat16/following{/other_user}",
+    "gists_url": "https://api.github.com/users/Afloat16/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/Afloat16/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/Afloat16/subscriptions",
+    "organizations_url": "https://api.github.com/users/Afloat16/orgs",
+    "repos_url": "https://api.github.com/users/Afloat16/repos",
+    "events_url": "https://api.github.com/users/Afloat16/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/Afloat16/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "committer": {
+    "login": "Afloat16",
+    "id": 132809511,
+    "node_id": "U_kgDOB-qDJw",
+    "avatar_url": "https://avatars.githubusercontent.com/u/132809511?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/Afloat16",
+    "html_url": "https://github.com/Afloat16",
+    "followers_url": "https://api.github.com/users/Afloat16/followers",
+    "following_url": "https://api.github.com/users/Afloat16/following{/other_user}",
+    "gists_url": "https://api.github.com/users/Afloat16/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/Afloat16/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/Afloat16/subscriptions",
+    "organizations_url": "https://api.github.com/users/Afloat16/orgs",
+    "repos_url": "https://api.github.com/users/Afloat16/repos",
+    "events_url": "https://api.github.com/users/Afloat16/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/Afloat16/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "parents": [
+    {
+      "sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+      "url": "https://api.github.com/repos/Afloat16/sentence-transformers/commits/0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+      "html_url": "https://github.com/Afloat16/sentence-transformers/commit/0ca75d3020649caa9ac4d46490141f2d74a8d33d"
+    }
+  ],
+  "stats": {
+    "total": 66,
+    "additions": 66,
+    "deletions": 0
+  },
+  "files": [
+    {
+      "sha": "5213d00fd43ec40e9620ebde4ca4bf8e9760dcb7",
+      "filename": "sentence_transformers/base/losses/gradcache.py",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "blob_url": "https://github.com/Afloat16/sentence-transformers/blob/8aea08479fa657f77094c660bdabeece2d2973c5/sentence_transformers%2Fbase%2Flosses%2Fgradcache.py",
+      "raw_url": "https://github.com/Afloat16/sentence-transformers/raw/8aea08479fa657f77094c660bdabeece2d2973c5/sentence_transformers%2Fbase%2Flosses%2Fgradcache.py",
+      "contents_url": "https://api.github.com/repos/Afloat16/sentence-transformers/contents/sentence_transformers%2Fbase%2Flosses%2Fgradcache.py?ref=8aea08479fa657f77094c660bdabeece2d2973c5",
+      "patch": "@@ -181,6 +181,12 @@ def _create_minibatch(sentence_feature: dict[str, Any], begin: int, end: int) ->\n                 r_begin, r_end = custom_ranges[key]\n                 if r_begin != r_end:\n                     result[key] = value[r_begin:r_end]\n+            elif key in (\"position_ids\", \"token_type_ids\") and value.ndim == 2 and value.shape[0] == 1:\n+                # Transformers can broadcast one token-position/segment row over the batch.\n+                # Keep that row in every mini-batch while still trimming trailing padding.\n+                result[key] = (\n+                    value[:, :token_axis_end] if token_axis_end is not None and value.shape[1] == seq_width else value\n+                )\n             elif token_axis_end is not None and value.ndim >= 2 and value.shape[1] == seq_width:\n                 result[key] = value[begin:end, :token_axis_end]\n             else:"
+    },
+    {
+      "sha": "1f784fec6cec997420721f05c06185d00b0da762",
+      "filename": "tests/sentence_transformer/losses/test_gradcache_shared_token_inputs.py",
+      "status": "added",
+      "additions": 60,
+      "deletions": 0,
+      "changes": 60,
+      "blob_url": "https://github.com/Afloat16/sentence-transformers/blob/8aea08479fa657f77094c660bdabeece2d2973c5/tests%2Fsentence_transformer%2Flosses%2Ftest_gradcache_shared_token_inputs.py",
+      "raw_url": "https://github.com/Afloat16/sentence-transformers/raw/8aea08479fa657f77094c660bdabeece2d2973c5/tests%2Fsentence_transformer%2Flosses%2Ftest_gradcache_shared_token_inputs.py",
+      "contents_url": "https://api.github.com/repos/Afloat16/sentence-transformers/contents/tests%2Fsentence_transformer%2Flosses%2Ftest_gradcache_shared_token_inputs.py?ref=8aea08479fa657f77094c660bdabeece2d2973c5",
+      "patch": "@@ -0,0 +1,60 @@\n+from __future__ import annotations\n+\n+import pytest\n+import torch\n+\n+from sentence_transformers import SentenceTransformer\n+from sentence_transformers.sentence_transformer.losses import (\n+    CachedMultipleNegativesRankingLoss,\n+    MultipleNegativesRankingLoss,\n+)\n+from tests.sentence_transformer.losses.utils import assert_trained, disable_dropout, gradients\n+\n+\n+@pytest.mark.parametrize(\"key\", [\"position_ids\", \"token_type_ids\"])\n+@pytest.mark.parametrize(\"shared\", [True, False])\n+@pytest.mark.parametrize(\"minibatching\", [{\"mini_batch_size\": 3}, {\"mini_batch_num_tokens\": 16}])\n+def test_cached_loss_preserves_shared_token_inputs(\n+    stsb_bert_tiny_model: SentenceTransformer, key: str, shared: bool, minibatching: dict\n+) -> None:\n+    model = stsb_bert_tiny_model.to(\"cpu\")\n+    disable_dropout(model)\n+    model.train()\n+    columns = [\n+        [\"a\", \"a much longer anchor sentence\", \"c and d\", \"the last anchor sentence\", \"e\", \"f g h\", \"i\"],\n+        [\"short\", \"a longer positive sentence\", \"p\", \"another positive text\", \"q r\", \"s\", \"t u\"],\n+    ]\n+\n+    def features():\n+        result = []\n+        for column in columns:\n+            feature = model.preprocess(column)\n+            width = feature[\"input_ids\"].size(1)\n+            # Use non-default positions/segments so dropping the key is not a valid fix.\n+            value = torch.arange(width) + 7 if key == \"position_ids\" else torch.arange(width) % 2\n+            feature[key] = value.unsqueeze(0)\n+            if not shared:\n+                feature[key] = feature[key].expand(len(column), -1).clone()\n+            result.append(feature)\n+        return result\n+\n+    labels = torch.zeros(len(columns[0]), dtype=torch.long)\n+    model.zero_grad()\n+    plain_loss = MultipleNegativesRankingLoss(model)(features(), labels)\n+    plain_loss.backward()\n+    plain_grads = gradients(model)\n+\n+    model.zero_grad()\n+    batch = features()\n+    original = [{k: v.clone() for k, v in column.items() if isinstance(v, torch.Tensor)} for column in batch]\n+    cached_loss = CachedMultipleNegativesRankingLoss(model, **minibatching)(batch, labels)\n+    cached_loss.backward()\n+    cached_grads = gradients(model)\n+\n+    assert_trained(cached_grads)\n+    assert cached_loss.item() == pytest.approx(plain_loss.item(), rel=1e-4, abs=1e-5)\n+    for name, grad in cached_grads.items():\n+        torch.testing.assert_close(grad, plain_grads[name], rtol=1e-4, atol=1e-5, msg=name)\n+    for column, snapshot in zip(batch, original):\n+        for name, value in snapshot.items():\n+            torch.testing.assert_close(column[name], value, rtol=0, atol=0)"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+  "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+  "dataset_id": "sentence-transformers/stsb",
+  "dataset_revision": "ab7a5ac0e35aa22088bdcf23e7fd99b220e53308",
+  "data_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+  "torch": "2.15.0+cpu",
+  "batch_size": 7,
+  "mini_batch_size": 3,
+  "token_inputs": "shared position_ids=arange(L)+7 and token_type_ids=arange(L)%2, shape(1,L)",
+  "workflow": "SentenceTransformerTrainer, native SentenceTransformerDataCollator with preprocess_fn, pretrained tinyBERT, actual STS-B text pairs, one training step",
+  "success": true,
+  "global_step": 1,
+  "training_loss": 0.3726280927658081,
+  "max_word_embedding_update": 2.002716064453125e-05,
+  "all_parameters_finite": true
+}

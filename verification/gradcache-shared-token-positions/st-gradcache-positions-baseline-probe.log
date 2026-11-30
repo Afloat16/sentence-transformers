@@ -1,0 +1,64 @@
+
+Loading weights:   0%|          | 0/39 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 39/39 [00:00<00:00, 3799.19it/s]
+{"mode": "noncached", "loss": 0.0009323756094090641, "finite_gradients": true}
+MODE cached
+Traceback (most recent call last):
+  File "/workspace/scratch/bca8d20cf45d/numeric_new/probe_st_gradcache_positions.py", line 35, in <module>
+    value = loss(fresh(), None)
+            ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/numeric_new/st-gradcache-positions/sentence_transformers/sentence_transformer/losses/cached_multiple_negatives_ranking.py", line 379, in forward
+    return self.forward_cached(sentence_features, labels)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/numeric_new/st-gradcache-positions/sentence_transformers/base/losses/gradcache.py", line 504, in forward_cached
+    for reps_mb, random_state in self.embed_minibatch_iter(
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/numeric_new/st-gradcache-positions/sentence_transformers/base/losses/gradcache.py", line 476, in embed_minibatch_iter
+    yield self.embed_minibatch(
+          ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/numeric_new/st-gradcache-positions/sentence_transformers/base/losses/gradcache.py", line 455, in embed_minibatch
+    reps = self.model(sentence_feature_minibatch)["sentence_embedding"]  # (mini_batch_size, dim)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/numeric_new/st-gradcache-positions/sentence_transformers/base/model.py", line 642, in forward
+    input = module(input, **module_kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/numeric_new/st-gradcache-positions/sentence_transformers/base/modules/transformer.py", line 1692, in forward
+    model_output = model_method(**filtered_kwargs)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/st-py/lib/python3.12/site-packages/transformers/utils/generic.py", line 1081, in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/st-py/lib/python3.12/site-packages/transformers/utils/output_capturing.py", line 287, in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/st-py/lib/python3.12/site-packages/transformers/models/bert/modeling_bert.py", line 653, in forward
+    embedding_output = self.embeddings(
+                       ^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/st-py/lib/python3.12/site-packages/transformers/models/bert/modeling_bert.py", line 104, in forward
+    embeddings = embeddings + position_embeddings
+                 ~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~
+RuntimeError: The size of tensor a (2) must match the size of tensor b (0) at non-singleton dimension 0

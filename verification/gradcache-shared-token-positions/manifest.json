@@ -1,0 +1,88 @@
+{
+  "CONTRIBUTING-at-base.md": {
+    "bytes": 5086,
+    "sha256": "0d0f7e17ed00f6998fc2c6a1c6ad43c70ab1f36ab0ca6ce7c3eeb6de79cfe443"
+  },
+  "README.md": {
+    "bytes": 7342,
+    "sha256": "9effe3dcc496dae6ba27b8c172452c99b7a5c6a4acef5fd59ade5f7379536507"
+  },
+  "complete-audit-and-initial-logs.tar.gz": {
+    "bytes": 188635,
+    "sha256": "8c41739e4d1ee502d1c9030c5f486d033a8e9c13464d216fcd6e37e2d1ad2de9"
+  },
+  "probe_st_gradcache_positions.py": {
+    "bytes": 1659,
+    "sha256": "dae14d2149c6dc0affd0a3b61fe2035aa5e4f64008af995ff6efbffc1da5a306"
+  },
+  "st-gradcache-positions-baseline-probe.log": {
+    "bytes": 4788,
+    "sha256": "0ac69e095442482535d65005766b9bd9b292aaace015c6308c22e33985eb39c3"
+  },
+  "st-gradcache-positions-baseline-tests.log": {
+    "bytes": 35843,
+    "sha256": "a9adb95a6e07012bc7e44a23149c3ddf1e9876e7119506e2ddc73f5e34b3b113"
+  },
+  "st-gradcache-positions-native-final.log": {
+    "bytes": 408,
+    "sha256": "cdd3c1cec75b28e7714987ce1e3753b3a9e85bc01f5a040fa820aaa130224965"
+  },
+  "st-gradcache-positions-new-tests.log": {
+    "bytes": 98,
+    "sha256": "590246569a41177a1aa6ac5450325532c1af506a0b2ab289dddc37552905caf0"
+  },
+  "st-gradcache-positions-new.json": {
+    "bytes": 7482,
+    "sha256": "fe0671c5c7cef36c972e65e49681bbbbcdd9f76b94ba5befb7c56365b1fe9276"
+  },
+  "st-gradcache-positions-pr-body.md": {
+    "bytes": 3943,
+    "sha256": "a7d4245295a345243238b8acffb2fef04b83ebe6f3052cbdf659faf882260741"
+  },
+  "st-gradcache-positions-precommit-final.log": {
+    "bytes": 240,
+    "sha256": "bafc144e2b6bc5f4c3255027913b8031debb3f890e2add3ae06be85957930a71"
+  },
+  "st-gradcache-positions-source-verification.json": {
+    "bytes": 9225,
+    "sha256": "a93b4070af17a513a1a57a673e9b47ac302e0b17615b79163d9b79835bcd02d0"
+  },
+  "st-gradcache-trainer-baseline.json": {
+    "bytes": 826,
+    "sha256": "0c05bb9b1da6632c732f070669863f77065cc24917521157e5b7c393a8e46ae4"
+  },
+  "st-gradcache-trainer-baseline.log": {
+    "bytes": 6775,
+    "sha256": "8f42b989df3ac54156733bd28d508458dcc4aa992f61e8994373d7bc9a55461d"
+  },
+  "st-gradcache-trainer-candidate.json": {
+    "bytes": 835,
+    "sha256": "813afce41d98cc02217f5aca11d56ef5361e35a00cfa60c7b8bbb9ec43ea0b24"
+  },
+  "st-gradcache-trainer-candidate.log": {
+    "bytes": 1258,
+    "sha256": "d9f2a3a06367b249173a4068c0695bb20f9eceea14a83e175b81916b2de63d93"
+  },
+  "verify_st_gradcache_trainer.py": {
+    "bytes": 3636,
+    "sha256": "71a53c4fdfcb63434edd0fda41a53d8fa0e9df97ef3d20a010bc9f0f12adccd8"
+  },
+  "archive_members": {
+    "st-gradcache-positions-dedup.json": {
+      "bytes": 888536,
+      "sha256": "2995dd84a9a34bc3e43366d22a21caf614f606ad1ad518cfc24a2cbd277af7c2"
+    },
+    "st-gradcache-positions-fork-audit.json": {
+      "bytes": 58014,
+      "sha256": "cabcd04fc797aa3804b1ee53dc71bfd931a2f8fce65dbd3e2b6ef925030be0e8"
+    },
+    "st-gradcache-positions-native-tests.log": {
+      "bytes": 157383,
+      "sha256": "c103c97cd063c759eba503ad51c48f2e564248f26ee27d7e61e5ded32deb6343"
+    },
+    "st-gradcache-positions-precommit.log": {
+      "bytes": 345,
+      "sha256": "0d7799b6e1fceb685be1b16c8a0f0a825b19d70bfdc3452472beefa1a34e0b66"
+    }
+  }
+}

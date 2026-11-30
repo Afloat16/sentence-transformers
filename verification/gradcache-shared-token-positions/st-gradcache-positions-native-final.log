@@ -1,0 +1,5 @@
+..........................................ss............................ [ 62%]
+...........................................                              [100%]
+=========================== short test summary info ============================
+SKIPPED [2] tests/sentence_transformer/losses/test_cmnrl.py:161: MPS must be available to test the MPS RandContext path.
+113 passed, 2 skipped, 5 deselected in 17.91s

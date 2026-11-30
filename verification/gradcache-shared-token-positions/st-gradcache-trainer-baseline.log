@@ -1,0 +1,94 @@
+
+Loading weights:   0%|          | 0/39 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 39/39 [00:00<00:00, 3751.01it/s]
+
+Computing widget examples:   0%|          | 0/1 [00:00<?, ?example/s]
+                                                                     
+Traceback (most recent call last):
+  File "/workspace/scratch/bca8d20cf45d/numeric_new/verify_st_gradcache_trainer.py", line 60, in <module>
+    train_output = trainer.train()
+                   ^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/st-py/lib/python3.12/site-packages/transformers/trainer.py", line 1559, in train
+    return inner_training_loop(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/st-py/lib/python3.12/site-packages/transformers/trainer.py", line 1643, in _inner_training_loop
+    self._run_epoch(
+  File "/workspace/scratch/bca8d20cf45d/st-py/lib/python3.12/site-packages/transformers/trainer.py", line 1889, in _run_epoch
+    tr_loss_step = self.training_step(model, inputs, num_items_in_batch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/st-py/lib/python3.12/site-packages/transformers/trainer.py", line 2062, in training_step
+    loss = self.compute_loss(model, inputs, num_items_in_batch=num_items_in_batch)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/more_new/sentence-transformers/sentence_transformers/base/trainer.py", line 530, in compute_loss
+    loss = loss_fn(features, labels)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/more_new/sentence-transformers/sentence_transformers/sentence_transformer/losses/cached_multiple_negatives_ranking.py", line 379, in forward
+    return self.forward_cached(sentence_features, labels)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/more_new/sentence-transformers/sentence_transformers/base/losses/gradcache.py", line 504, in forward_cached
+    for reps_mb, random_state in self.embed_minibatch_iter(
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/more_new/sentence-transformers/sentence_transformers/base/losses/gradcache.py", line 476, in embed_minibatch_iter
+    yield self.embed_minibatch(
+          ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/more_new/sentence-transformers/sentence_transformers/base/losses/gradcache.py", line 455, in embed_minibatch
+    reps = self.model(sentence_feature_minibatch)["sentence_embedding"]  # (mini_batch_size, dim)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/more_new/sentence-transformers/sentence_transformers/base/model.py", line 642, in forward
+    input = module(input, **module_kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/more_new/sentence-transformers/sentence_transformers/base/modules/transformer.py", line 1692, in forward
+    model_output = model_method(**filtered_kwargs)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/st-py/lib/python3.12/site-packages/transformers/utils/generic.py", line 1081, in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/st-py/lib/python3.12/site-packages/transformers/utils/output_capturing.py", line 287, in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/st-py/lib/python3.12/site-packages/transformers/models/bert/modeling_bert.py", line 653, in forward
+    embedding_output = self.embeddings(
+                       ^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/lerobot-py/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/bca8d20cf45d/st-py/lib/python3.12/site-packages/transformers/models/bert/modeling_bert.py", line 101, in forward
+    embeddings = inputs_embeds + token_type_embeddings
+                 ~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~
+RuntimeError: The size of tensor a (3) must match the size of tensor b (0) at non-singleton dimension 0
+{
+  "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+  "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+  "dataset_id": "sentence-transformers/stsb",
+  "dataset_revision": "ab7a5ac0e35aa22088bdcf23e7fd99b220e53308",
+  "data_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+  "torch": "2.15.0+cpu",
+  "batch_size": 7,
+  "mini_batch_size": 3,
+  "token_inputs": "shared position_ids=arange(L)+7 and token_type_ids=arange(L)%2, shape(1,L)",
+  "workflow": "SentenceTransformerTrainer, native SentenceTransformerDataCollator with preprocess_fn, pretrained tinyBERT, actual STS-B text pairs, one training step",
+  "success": false,
+  "error_type": "RuntimeError",
+  "error": "The size of tensor a (3) must match the size of tensor b (0) at non-singleton dimension 0"
+}
