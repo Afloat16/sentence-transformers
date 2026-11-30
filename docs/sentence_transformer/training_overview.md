@@ -150,6 +150,19 @@ But if instead you want to train from another checkpoint, or from scratch, then 
 
         model = SentenceTransformer(modules=[static_embedding])
 
+    Static embedding models support :class:`~sentence_transformers.sentence_transformer.losses.CachedMultipleNegativesRankingLoss`
+    and the mini-batched :class:`~sentence_transformers.sentence_transformer.losses.MegaBatchMarginLoss`, including
+    when used behind a Router. These losses compute the similarity scores in chunks, allowing larger batches
+    without materializing the full batch-by-batch score matrix. Use ``mini_batch_size`` to control the chunk size::
+
+        from sentence_transformers.sentence_transformer.losses import CachedMultipleNegativesRankingLoss
+
+        loss = CachedMultipleNegativesRankingLoss(model, mini_batch_size=128)
+
+    Pass this loss to the trainer and set ``per_device_train_batch_size`` to the desired full batch size.
+    Gradient caching trades additional computation for lower memory use; the ordinary loss remains useful
+    when the full score matrix already fits in memory.
+
 .. tab:: Multimodal / Vision-Language
 
     .. tip::

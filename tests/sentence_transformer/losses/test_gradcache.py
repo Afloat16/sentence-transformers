@@ -305,7 +305,7 @@ class TestMinibatchRanges:
         assert all(previous[1] == current[0] for previous, current in zip(ranges, ranges[1:]))
 
     def test_missing_token_counts_raise(self) -> None:
-        with pytest.raises(ValueError, match="neither 'cu_seq_lens_q' .* nor 'attention_mask'"):
+        with pytest.raises(ValueError, match="requires per-sequence token counts"):
             _minibatch_ranges({"pixel_values": torch.ones(4, 3)}, 2, mini_batch_num_tokens=8)
 
     def test_non_positive_budget_rejected_at_construction(self, stsb_bert_tiny_model: SentenceTransformer) -> None:

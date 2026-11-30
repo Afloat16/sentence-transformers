@@ -11,7 +11,6 @@ from sentence_transformers.sentence_transformer.losses import (
     MatryoshkaLoss,
     MegaBatchMarginLoss,
 )
-from sentence_transformers.sentence_transformer.modules import Router, StaticEmbedding
 from tests.sentence_transformer.losses.utils import assert_trained, disable_dropout, gradients
 
 ANCHORS = ["anchor a", "anchor b", "anchor c", "anchor d", "anchor e", "anchor f", "anchor g"]
@@ -283,29 +282,6 @@ def test_mega_batch_margin_adaptive_layer_warns(stsb_bert_tiny_model: SentenceTr
         warnings.simplefilter("always")
         AdaptiveLayerLoss(model, MegaBatchMarginLoss(model, use_mini_batched_version=False))
     assert not [warning for warning in caught if "not compatible" in str(warning.message)]
-
-
-def test_mega_batch_margin_rejects_static_embedding(static_embedding_model: SentenceTransformer) -> None:
-    """StaticEmbedding features are an EmbeddingBag (``input_ids``, ``offsets``) with no batch dimension to
-    slice along, so the mini-batched version must reject it rather than slice it incorrectly."""
-    with pytest.raises(ValueError, match="not compatible with a SentenceTransformer model based on a StaticEmbedding"):
-        MegaBatchMarginLoss(static_embedding_model)
-
-    MegaBatchMarginLoss(static_embedding_model, use_mini_batched_version=False)  # the non mini-batched version is fine
-
-
-def test_mega_batch_margin_rejects_static_embedding_behind_a_router(static_embedding: StaticEmbedding) -> None:
-    """A Router keeps its input modules one level down, so a guard that only inspects ``model[0]`` waves a
-    StaticEmbedding straight through, and ``_get_batch_size`` then reads the total token count as the
-    batch size, mini-batching the EmbeddingBag features by token index."""
-    model = SentenceTransformer(
-        modules=[Router.for_query_document(query_modules=[static_embedding], document_modules=[static_embedding])]
-    )
-
-    with pytest.raises(ValueError, match="not compatible with a SentenceTransformer model based on a StaticEmbedding"):
-        MegaBatchMarginLoss(model)
-
-    MegaBatchMarginLoss(model, use_mini_batched_version=False)  # the non mini-batched version is fine
 
 
 def test_mega_batch_margin_token_budget_matches_non_mini_batched(stsb_bert_tiny_model: SentenceTransformer) -> None:

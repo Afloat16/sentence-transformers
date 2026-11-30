@@ -64,15 +64,25 @@ class RandContext:
         self._fork = None
 
 
+def _has_embedding_bag_inputs(sentence_feature: dict[str, Any]) -> bool:
+    return all(
+        isinstance(sentence_feature.get(key), torch.Tensor) and sentence_feature[key].ndim == 1
+        for key in ("input_ids", "offsets")
+    )
+
+
 def _get_batch_size(sentence_feature: dict[str, Any]) -> int:
     """Get the number of samples in sentence features, handling both padded and flattened inputs.
 
     With padded inputs, the batch size is the first dimension of any tensor.
     With flattened inputs (from ``DataCollatorWithFlattening``), the batch size is derived
     from ``cu_seq_lens_q`` which has shape ``(num_seqs + 1,)``.
+    StaticEmbedding's EmbeddingBag inputs have one ``offsets`` entry per sample.
     """
     if "cu_seq_lens_q" in sentence_feature:
         return len(sentence_feature["cu_seq_lens_q"]) - 1
+    if _has_embedding_bag_inputs(sentence_feature):
+        return len(sentence_feature["offsets"])
     # Prefer known batch-indexed keys, since flattened tensors like pixel_values can have a
     # first dimension that differs from the batch size in VLMs (e.g. Qwen2-VL).
     for key in ("input_ids", "attention_mask"):
@@ -105,6 +115,21 @@ def _create_minibatch(sentence_feature: dict[str, Any], begin: int, end: int) ->
     ``Transformer.preprocess``) map grid rows to samples. When unavailable we fall back to
     assuming one grid row per sample when ``grid.shape[0] == batch_size``.
     """
+    if _has_embedding_bag_inputs(sentence_feature):
+        offsets = sentence_feature["offsets"]
+        input_ids = sentence_feature["input_ids"]
+        end = min(end, len(offsets))
+        token_begin = int(offsets[begin].item())
+        token_end = int(offsets[end].item()) if end < len(offsets) else input_ids.numel()
+        result = {
+            key: value[begin:end] if isinstance(value, torch.Tensor) and value.ndim > 0 else value
+            for key, value in sentence_feature.items()
+        }
+        result["input_ids"] = input_ids[token_begin:token_end]
+        # Repeated offsets represent empty samples, which must remain in the mini-batch.
+        result["offsets"] = offsets[begin:end] - token_begin
+        return result
+
     if "cu_seq_lens_q" not in sentence_feature:
         batch_size = _get_batch_size(sentence_feature)
         end = min(end, batch_size)
@@ -240,7 +265,8 @@ def _minibatch_ranges(
     Otherwise, each range greedily packs as many sequences as possible while keeping the total
     number of non-padding tokens at or below ``mini_batch_num_tokens``. A single sequence whose
     length exceeds the budget forms its own mini-batch. Per-sequence token counts are read from
-    ``cu_seq_lens_q`` for flattened inputs, or from the attention mask for padded inputs.
+    ``cu_seq_lens_q`` for flattened inputs, from ``offsets`` for EmbeddingBag inputs, or from the
+    attention mask for padded inputs.
     """
     batch_size = _get_batch_size(sentence_feature)
     if mini_batch_num_tokens is None:
@@ -249,12 +275,15 @@ def _minibatch_ranges(
     if "cu_seq_lens_q" in sentence_feature:
         # cu_seq_lens_q already holds the cumulative token counts [0, len_0, len_0 + len_1, ...]
         cumulative_num_tokens = sentence_feature["cu_seq_lens_q"][1:].tolist()
+    elif _has_embedding_bag_inputs(sentence_feature):
+        cumulative_num_tokens = sentence_feature["offsets"][1:].tolist() + [sentence_feature["input_ids"].numel()]
     elif "attention_mask" in sentence_feature:
         cumulative_num_tokens = sentence_feature["attention_mask"].sum(dim=1).cumsum(dim=0).tolist()
     else:
         raise ValueError(
             "mini_batch_num_tokens requires per-sequence token counts, but the tokenized inputs contain "
-            "neither 'cu_seq_lens_q' (flattened inputs) nor 'attention_mask' (padded inputs). "
+            "none of 'cu_seq_lens_q' (flattened inputs), 'offsets' (EmbeddingBag inputs), "
+            "or 'attention_mask' (padded inputs). "
             "Use mini_batch_size instead."
         )
 
@@ -276,11 +305,7 @@ def _validate_mini_batch_num_tokens(mini_batch_num_tokens: int | None) -> None:
 
 
 def has_static_embedding_input(model: Any) -> bool:
-    """Whether the model embeds its inputs with a StaticEmbedding, directly or behind a Router.
-
-    StaticEmbedding features are an EmbeddingBag (``input_ids``, ``offsets``) with no batch dimension,
-    so they cannot be sliced into mini-batches, meaning losses that mini-batch must reject such models.
-    """
+    """Whether the model embeds its inputs with a StaticEmbedding, directly or behind a Router."""
     from sentence_transformers.sentence_transformer.modules import Router, StaticEmbedding
 
     model = getattr(model, "_orig_mod", model)

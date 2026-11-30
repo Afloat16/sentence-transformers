@@ -411,9 +411,8 @@ def test_cached_gist_replays_dropout_in_the_backward_pass(stsb_bert_tiny_model) 
 
 
 def test_cached_gist_rejects_static_embedding_behind_a_router(static_embedding, stsb_bert_tiny_model) -> None:
-    """A Router keeps its input modules one level down, so a guard that only inspects ``model[0]``
-    waves a StaticEmbedding straight through, and mini-batching then slices the EmbeddingBag
-    features by token index."""
+    """StaticEmbedding remains unsupported by GIST's guide-tokenizer integration, including
+    behind a Router, even though the shared GradCache engine can split EmbeddingBag features."""
     from sentence_transformers import SentenceTransformer
     from sentence_transformers.sentence_transformer.modules import Router
 

@@ -11,7 +11,6 @@ from sentence_transformers import util
 from sentence_transformers.base.losses.gradcache import (
     CachedLossMixin,
     _validate_mini_batch_num_tokens,
-    has_static_embedding_input,
 )
 from sentence_transformers.base.losses.merged_forward import embed_columns
 from sentence_transformers.sentence_transformer.model import SentenceTransformer
@@ -47,9 +46,8 @@ class MegaBatchMarginLoss(CachedLossMixin, nn.Module):
                 (GradCache, https://huggingface.co/papers/2101.06983).
                 This does not change the loss or the gradient, but it
                 embeds every input twice, so it trades roughly a 2x
-                slowdown for the memory saving. It is not compatible
-                with a model based on a :class:`~sentence_transformers.sentence_transformer.modules.StaticEmbedding`,
-                whose inputs have no batch dimension to split along.
+                slowdown for the memory saving. StaticEmbedding models
+                are supported, including behind a Router.
             mini_batch_size: Size for the mini-batches. It does not have
                 to divide the batch size in your data loader. It bounds
                 both the activation memory of the embedding steps and the
@@ -115,13 +113,6 @@ class MegaBatchMarginLoss(CachedLossMixin, nn.Module):
                 trainer.train()
         """
         super().__init__()
-        if use_mini_batched_version and has_static_embedding_input(model):
-            raise ValueError(
-                "The mini-batched MegaBatchMarginLoss is not compatible with a SentenceTransformer model based on a "
-                "StaticEmbedding, whose inputs cannot be split into mini-batches along a batch dimension. "
-                "Consider passing use_mini_batched_version=False instead."
-            )
-
         self.model = model
         self.positive_margin = positive_margin
         self.negative_margin = negative_margin

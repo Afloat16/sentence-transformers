@@ -14,7 +14,6 @@ from sentence_transformers.base.losses.gradcache import (  # noqa: F401
     _create_minibatch,
     _get_batch_size,
     _validate_mini_batch_num_tokens,
-    has_static_embedding_input,
 )
 from sentence_transformers.sentence_transformer.losses.multiple_negatives_ranking import (
     MultipleNegativesRankingLoss,
@@ -166,12 +165,6 @@ class CachedMultipleNegativesRankingLoss(CachedLossMixin, nn.Module):
                 trainer.train()
         """
         super().__init__()
-        if has_static_embedding_input(model):
-            raise ValueError(
-                "CachedMultipleNegativesRankingLoss is not compatible with a SentenceTransformer model based on a "
-                "StaticEmbedding, whose inputs cannot be split into mini-batches along a batch dimension. "
-                "Consider using MultipleNegativesRankingLoss instead."
-            )
         _validate_mini_batch_num_tokens(mini_batch_num_tokens)
 
         self.model = model
