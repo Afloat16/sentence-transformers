@@ -4,6 +4,7 @@ import hashlib
 import logging
 import os
 import random
+import tempfile
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
@@ -21,6 +22,19 @@ if TYPE_CHECKING:
 
     from sentence_transformers.cross_encoder.model import CrossEncoder
     from sentence_transformers.sentence_transformer.model import SentenceTransformer
+
+
+def _save_embeddings_cache(path: str, embeddings: np.ndarray) -> None:
+    """Publish a complete NPY file so interrupted writes cannot poison later mining runs."""
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="wb", dir=os.path.dirname(path), suffix=".tmp", delete=False) as file:
+            temporary_path = file.name
+            np.save(file, embeddings)
+        os.replace(temporary_path, path)
+    finally:
+        if temporary_path is not None and os.path.exists(temporary_path):
+            os.unlink(temporary_path)
 
 
 def mine_hard_negatives(
@@ -519,12 +533,12 @@ def mine_hard_negatives(
 
     if cache_folder:
         if not os.path.exists(query_cache_file):
-            np.save(query_cache_file, query_embeddings)
+            _save_embeddings_cache(query_cache_file, query_embeddings)
             if verbose:
                 print(f"[Cache] Saved query embeddings to {query_cache_file}")
 
         if not os.path.exists(corpus_cache_file):
-            np.save(corpus_cache_file, corpus_embeddings)
+            _save_embeddings_cache(corpus_cache_file, corpus_embeddings)
             if verbose:
                 print(f"[Cache] Saved corpus embeddings to {corpus_cache_file}")
 
