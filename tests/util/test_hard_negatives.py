@@ -17,6 +17,8 @@ from torch import Tensor
 
 from sentence_transformers import CrossEncoder
 from sentence_transformers.sentence_transformer.model import SentenceTransformer
+from sentence_transformers.sentence_transformer.modules import Pooling, WordEmbeddings
+from sentence_transformers.sentence_transformer.modules.tokenizer import WhitespaceTokenizer
 from sentence_transformers.util import cos_sim, mine_hard_negatives, pairwise_cos_sim
 
 pytest.importorskip("datasets", exc_type=ModuleNotFoundError)
@@ -982,6 +984,87 @@ def test_non_faiss_batched_search_matches_single_batch(
                 assert batched_scores == pytest.approx(single_scores, rel=1e-6, abs=1e-7)
         else:
             assert batched[column] == single[column]
+
+
+@pytest.mark.parametrize("output_format", ["triplet", "n-tuple", "labeled-pair", "labeled-list"])
+@pytest.mark.parametrize("sampling_strategy", ["top", "random"])
+@pytest.mark.parametrize("similarity_fn_name", ["cosine", "dot"])
+@pytest.mark.parametrize("use_faiss", [False, True])
+def test_positive_score_batches_preserve_mining_results(
+    output_format, sampling_strategy, similarity_fn_name, use_faiss
+):
+    if use_faiss:
+        pytest.importorskip("faiss")
+    vocab = ["PAD", "qred", "qblue", "redone", "redtwo", "redthree", "blueone", "bluetwo", "neutral"]
+    embeddings = WordEmbeddings(
+        WhitespaceTokenizer(vocab=vocab),
+        embedding_weights=torch.tensor(
+            [[0, 0], [1, 0], [0, 1], [1, 0.1], [1, 0.2], [1, 0.3], [0.1, 1], [0.2, 1], [1, 1]]
+        ),
+    )
+    model = SentenceTransformer(
+        modules=[embeddings, Pooling(2, "mean")], device="cpu", similarity_fn_name=similarity_fn_name
+    )
+    dataset = Dataset.from_dict(
+        {
+            "query": ["qred", "qblue", "qred", "qred", "qblue", "qred"],
+            "positive": ["redone", "blueone", "redtwo", "redthree", "bluetwo", "redone"],
+        }
+    )
+    results = []
+    for score_batch_size in (2, 100):
+        random.seed(42)
+        results.append(
+            mine_hard_negatives(
+                dataset,
+                model,
+                corpus=["neutral"],
+                num_negatives=2,
+                range_max=3,
+                absolute_margin=0.01,
+                relative_margin=0.01,
+                output_format=output_format,
+                output_scores=True,
+                sampling_strategy=sampling_strategy,
+                faiss_batch_size=score_batch_size,
+                use_faiss=use_faiss,
+                verbose=False,
+            )
+        )
+
+    assert len(results[0]) > 0
+    assert results[0].to_dict() == results[1].to_dict()
+
+
+def test_positive_score_batches_bound_embedding_allocations():
+    queries = [f"query{i}" for i in range(4)]
+    corpus = [f"document{i}" for i in range(64)]
+    dimension = 256
+    weights = torch.randn(len(queries) + len(corpus) + 1, dimension, generator=torch.Generator().manual_seed(42))
+    embeddings = WordEmbeddings(WhitespaceTokenizer(vocab=["PAD", *queries, *corpus]), embedding_weights=weights)
+    model = SentenceTransformer(modules=[embeddings, Pooling(dimension, "mean")], device="cpu")
+    dataset = Dataset.from_dict(
+        {
+            "query": [query for query in queries for _ in range(32)],
+            "positive": [corpus[(i * 8 + j) % len(corpus)] for i in range(len(queries)) for j in range(32)],
+        }
+    )
+
+    with torch.profiler.profile(profile_memory=True) as profiler:
+        result = mine_hard_negatives(
+            dataset,
+            model,
+            corpus=corpus,
+            num_negatives=1,
+            batch_size=8,
+            faiss_batch_size=8,
+            verbose=False,
+        )
+
+    assert len(result) == len(dataset)
+    # The corpus itself fits; repeating query/document vectors for all 128 positive pairs does not.
+    full_positive_matrix_bytes = len(dataset) * dimension * weights.element_size()
+    assert max(event.self_cpu_memory_usage for event in profiler.events()) < full_positive_matrix_bytes
 
 
 def test_cache(dataset: Dataset, static_retrieval_mrl_en_v1_model: SentenceTransformer, tmp_path: Path) -> None:

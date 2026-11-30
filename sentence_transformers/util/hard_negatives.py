@@ -241,7 +241,8 @@ def mine_hard_negatives(
         batch_size (int): Batch size for encoding the dataset. Defaults to 32.
         faiss_batch_size (int): Batch size of queries for the top-k similarity search, both with FAISS and without
             (``use_faiss=False``), where it bounds the size of the intermediate similarity matrix to
-            ``faiss_batch_size * len(corpus)``. Defaults to 16384.
+            ``faiss_batch_size * len(corpus)``. Also bounds the number of positive pairs scored at once,
+            avoiding full copies of their query and document embeddings. Defaults to 16384.
         use_faiss (bool): Whether to use FAISS for cosine or dot product search. May be recommended for large datasets.
             Requires the ``faiss-cpu`` or ``faiss-gpu`` package. On GPU, FAISS can retrieve at most 2048 documents per query,
             so an automatically derived ``range_max`` is capped to fit. Defaults to False.
@@ -605,13 +606,18 @@ def mine_hard_negatives(
     positive_query_indices = [idx for idx in range(n_queries) for _ in range(n_positives[idx])]
     flat_positive_indices = [idx for row in positive_indices for idx in row]
 
-    # Compute the positive scores
-    query_embeddings = query_embeddings[positive_query_indices]
-    positive_embeddings = corpus_embeddings[flat_positive_indices]
-    positive_scores = model.similarity_pairwise(query_embeddings, positive_embeddings).to(device)
+    # A query with multiple positives appears repeatedly here. Gather and score bounded batches
+    # instead of copying two embedding matrices with one row for every positive pair.
+    positive_score_batches = []
+    for start in range(0, len(positive_query_indices), faiss_batch_size):
+        end = start + faiss_batch_size
+        query_batch = query_embeddings[positive_query_indices[start:end]]
+        positive_batch = corpus_embeddings[flat_positive_indices[start:end]]
+        positive_score_batches.append(model.similarity_pairwise(query_batch, positive_batch).to(device))
+    positive_scores = torch.cat(positive_score_batches)
 
     del query_embeddings
-    del positive_embeddings
+    del query_batch, positive_batch, positive_score_batches
     del corpus_embeddings
 
     # Rescore with cross_encoder
