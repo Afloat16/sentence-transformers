@@ -117,13 +117,14 @@ class SparseAutoEncoder(Module):
         return x, dict(mu=mu, std=std)
 
     def top_k(
-        self, x: torch.Tensor, k: int | None = None, compute_aux: bool = True
+        self, x: torch.Tensor, k: int | None = None, compute_aux: bool = True, update_stats: bool = True
     ) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
         Args:
             x: input data (shape: [batch, input_dim])
             k: number of top latents to keep, defaults to the module's ``k``
             compute_aux: whether to compute the auxiliary latents
+            update_stats: whether these latents determine the dead-feature statistics
 
         Returns:
             tuple of (top-k latents (shape: [batch, hidden_dim]), auxiliary latents or None)
@@ -134,7 +135,7 @@ class SparseAutoEncoder(Module):
         z_topk = torch.zeros_like(x)
         z_topk.scatter_(-1, topk.indices, topk.values)
         latents_k = F.relu(z_topk)
-        if self.training and torch.is_grad_enabled():
+        if update_stats and self.training and torch.is_grad_enabled():
             tmp = torch.zeros_like(self.stats_last_nonzero)
             tmp.scatter_add_(
                 0,
@@ -191,7 +192,9 @@ class SparseAutoEncoder(Module):
         latents_pre_act = self.encode_pre_act(x_prepared)
 
         latents_k, latents_auxk = self.top_k(latents_pre_act, k)
-        latents_4k, _ = self.top_k(latents_pre_act, 4 * k)
+        # Only the primary sparse representation determines whether a latent is active.
+        # The expanded reconstruction must neither reset inactive latents nor age them twice.
+        latents_4k, _ = self.top_k(latents_pre_act, 4 * k, update_stats=False)
 
         recons_k = self.decode(latents_k, info)
         recons_4k = self.decode(latents_4k, info)
