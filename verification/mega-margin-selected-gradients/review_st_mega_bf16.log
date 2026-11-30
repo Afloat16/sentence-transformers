@@ -1,0 +1,185 @@
+{
+  "base_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+  "reviewed_file": "sentence_transformers/sentence_transformer/losses/mega_batch_margin.py",
+  "candidate_source_sha256": "ced86a2609038eb704aba91502830aeba436bbdc502f36482ab39a06e162d8a5",
+  "torch": "2.15.0+cpu",
+  "threads": 1,
+  "seed": 17,
+  "autocast": "cpu bfloat16",
+  "input_dtype": "float32",
+  "duplicate_positives": "positives[1:4] = positives[0] when batch >= 7",
+  "zero_anchor": "anchors[-1] = 0 when batch >= 7",
+  "with_backward": true,
+  "cases": [
+    {
+      "batch": 1,
+      "dim": 128,
+      "mini_batch_size": 3,
+      "baseline_loss": 0.7421875,
+      "candidate_loss": 0.7421875,
+      "loss_delta": 0.0,
+      "loss_dtype": "torch.bfloat16",
+      "gradient_max_abs": [
+        0.0,
+        0.0
+      ],
+      "gradient_l2_delta": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "batch": 1,
+      "dim": 128,
+      "mini_batch_size": 50,
+      "baseline_loss": 0.7421875,
+      "candidate_loss": 0.7421875,
+      "loss_delta": 0.0,
+      "loss_dtype": "torch.bfloat16",
+      "gradient_max_abs": [
+        0.0,
+        0.0
+      ],
+      "gradient_l2_delta": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "batch": 7,
+      "dim": 128,
+      "mini_batch_size": 3,
+      "baseline_loss": 0.81640625,
+      "candidate_loss": 0.81640625,
+      "loss_delta": 0.0,
+      "loss_dtype": "torch.bfloat16",
+      "gradient_max_abs": [
+        0.0,
+        0.0
+      ],
+      "gradient_l2_delta": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "batch": 7,
+      "dim": 128,
+      "mini_batch_size": 50,
+      "baseline_loss": 0.81640625,
+      "candidate_loss": 0.81640625,
+      "loss_delta": 0.0,
+      "loss_dtype": "torch.bfloat16",
+      "gradient_max_abs": [
+        0.0,
+        0.0
+      ],
+      "gradient_l2_delta": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "batch": 101,
+      "dim": 128,
+      "mini_batch_size": 3,
+      "baseline_loss": 0.7734375,
+      "candidate_loss": 0.7734375,
+      "loss_delta": 0.0,
+      "loss_dtype": "torch.bfloat16",
+      "gradient_max_abs": [
+        0.0,
+        2.9103830456733704e-11
+      ],
+      "gradient_l2_delta": [
+        0.0,
+        6.696376786408109e-11
+      ]
+    },
+    {
+      "batch": 101,
+      "dim": 128,
+      "mini_batch_size": 50,
+      "baseline_loss": 0.78515625,
+      "candidate_loss": 0.78515625,
+      "loss_delta": 0.0,
+      "loss_dtype": "torch.bfloat16",
+      "gradient_max_abs": [
+        0.0,
+        1.2113305274397135e-06
+      ],
+      "gradient_l2_delta": [
+        0.0,
+        3.0052071906538913e-06
+      ]
+    },
+    {
+      "batch": 128,
+      "dim": 128,
+      "mini_batch_size": 3,
+      "baseline_loss": 0.79296875,
+      "candidate_loss": 0.79296875,
+      "loss_delta": 0.0,
+      "loss_dtype": "torch.bfloat16",
+      "gradient_max_abs": [
+        0.0,
+        1.4551915228366852e-11
+      ],
+      "gradient_l2_delta": [
+        0.0,
+        9.338612522169498e-11
+      ]
+    },
+    {
+      "batch": 128,
+      "dim": 128,
+      "mini_batch_size": 50,
+      "baseline_loss": 0.7890625,
+      "candidate_loss": 0.7890625,
+      "loss_delta": 0.0,
+      "loss_dtype": "torch.bfloat16",
+      "gradient_max_abs": [
+        0.0,
+        7.047783583402634e-07
+      ],
+      "gradient_l2_delta": [
+        0.0,
+        2.2605395315622445e-06
+      ]
+    },
+    {
+      "batch": 512,
+      "dim": 128,
+      "mini_batch_size": 3,
+      "baseline_loss": 0.75390625,
+      "candidate_loss": 0.75390625,
+      "loss_delta": 0.0,
+      "loss_dtype": "torch.bfloat16",
+      "gradient_max_abs": [
+        0.0,
+        1.5429395716637373e-07
+      ],
+      "gradient_l2_delta": [
+        0.0,
+        3.574443212528422e-07
+      ]
+    },
+    {
+      "batch": 512,
+      "dim": 128,
+      "mini_batch_size": 50,
+      "baseline_loss": 0.80859375,
+      "candidate_loss": 0.80859375,
+      "loss_delta": 0.0,
+      "loss_dtype": "torch.bfloat16",
+      "gradient_max_abs": [
+        0.0,
+        1.5429395716637373e-07
+      ],
+      "gradient_l2_delta": [
+        0.0,
+        3.574443212528422e-07
+      ]
+    }
+  ]
+}

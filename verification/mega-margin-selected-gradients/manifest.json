@@ -1,0 +1,102 @@
+[
+  {
+    "path": "README.md",
+    "sha256": "66dcc5723ffc3c5aa0fdad28f51bb928efd3c132a9aa3be5768700018c866c6f",
+    "bytes": 6868
+  },
+  {
+    "path": "benchmark_st_mega_loss.py",
+    "sha256": "f132295556f8311029496823b043d71301cdeb7268eff5f47c459aaed61801e4",
+    "bytes": 2046
+  },
+  {
+    "path": "benchmark_st_mega_training.py",
+    "sha256": "552aea2feb6df258ed7a792c6db0adbea6bf57edee6bf478732a9d2b3d81454c",
+    "bytes": 4909
+  },
+  {
+    "path": "pull-request.md",
+    "sha256": "58f37903b3e369a14d4410e214720ec403faa788b34bce9ed832ba6f66d95761",
+    "bytes": 4095
+  },
+  {
+    "path": "review_st_mega_bf16.json",
+    "sha256": "337fb6526d7d9bbf848498de268509f5dc160b626aa2a14fbc68b84e6234967d",
+    "bytes": 4114
+  },
+  {
+    "path": "review_st_mega_bf16.log",
+    "sha256": "337fb6526d7d9bbf848498de268509f5dc160b626aa2a14fbc68b84e6234967d",
+    "bytes": 4114
+  },
+  {
+    "path": "review_st_mega_bf16.py",
+    "sha256": "0f1df6ec7c18b61ef4a1449e7b1b574aa0d77350723cdac4e38d4769ee04172b",
+    "bytes": 2693
+  },
+  {
+    "path": "run_st_mega_benchmark.py",
+    "sha256": "093c256d3e873a7d1995fc045814412f331a9866c90807d1c2ce0b4490ace90d",
+    "bytes": 1271
+  },
+  {
+    "path": "run_st_mega_loss_benchmark.py",
+    "sha256": "8a166d276cb5d09b0275e5b74d1367d9418c8309fb19191a4c55cfde07a4cc89",
+    "bytes": 980
+  },
+  {
+    "path": "st-mega-benchmark-summary.json",
+    "sha256": "57380a54b93b8daf87165186fca6148af60bde79588a0eb51c1323b437dee3e7",
+    "bytes": 4555
+  },
+  {
+    "path": "st-mega-benchmark.json",
+    "sha256": "c68db7778867c3caad45b0b932f7d7f3606d409d31ad5cfbe29b099e7b40e753",
+    "bytes": 43181
+  },
+  {
+    "path": "st-mega-fork-audit.json",
+    "sha256": "8f29b3daf5770bbb0b78aacb7bd8b034fbce5d4aa8c3ce46df7266a89de4f775",
+    "bytes": 45243
+  },
+  {
+    "path": "st-mega-hub-provenance.json",
+    "sha256": "8c3a1f5fbab145c263e0ccdfdb70fcf4be1ee1e19973541b6be8c351de6f78fa",
+    "bytes": 245
+  },
+  {
+    "path": "st-mega-loss-benchmark.json",
+    "sha256": "bbc3f95f2c102fbe8f2ff7737429ea13e9e1e34ffc95e5ab77fb8dcdf6d360ac",
+    "bytes": 36568
+  },
+  {
+    "path": "st-mega-matrix-probe.json",
+    "sha256": "013606facdaee3f027676cd19b057118d56c8e86d72c16909075842c7073e960",
+    "bytes": 7901
+  },
+  {
+    "path": "st-mega-matrix-probe.py",
+    "sha256": "d3628df5767379fc401746009986510952825afce16d1d835dc6c88b11c7296a",
+    "bytes": 1679
+  },
+  {
+    "path": "st-mega-precommit-final.log",
+    "sha256": "bafc144e2b6bc5f4c3255027913b8031debb3f890e2add3ae06be85957930a71",
+    "bytes": 240
+  },
+  {
+    "path": "st-mega-probe-v2.log",
+    "sha256": "8481fc823f73dc82318b4bbd791a28e4e7134c09bc10048813a7d7cca9d8a222",
+    "bytes": 4631
+  },
+  {
+    "path": "st-mega-probe-v3.log",
+    "sha256": "6c45af65ec97171ad89f7e4c1227abb214b52cfda8f20b458b14c1d086e9b746",
+    "bytes": 4631
+  },
+  {
+    "path": "st-mega-tests-v5.log",
+    "sha256": "e362d7e1dffc39c8adb1afdb73e014baa0700da552c717d400fc7252a5740726",
+    "bytes": 99
+  }
+]

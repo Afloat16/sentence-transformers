@@ -1,0 +1,1226 @@
+[
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "a3d884e8d7c71756409e980915b2477ce12a2c40dae3f8e5864076b0f4c1dd31",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 128,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 278.485351,
+        "wall_ms": 290.219953
+      },
+      {
+        "cpu_ms": 305.116371,
+        "wall_ms": 314.177865
+      },
+      {
+        "cpu_ms": 244.728465,
+        "wall_ms": 244.728284
+      }
+    ],
+    "median_cpu_ms": 278.485351,
+    "median_wall_ms": 290.219953,
+    "peak_rss_kib": 721072,
+    "losses": [
+      0.399294912815094,
+      0.3950660824775696,
+      0.3909470736980438,
+      0.38694852590560913
+    ],
+    "final_parameters_sha256": "57448d7e1816920688162b8e4533f49c8be3e31cdf6a3aa1b007b6b91463d6e5",
+    "final_gradients_sha256": "15efdb014744123c12165afc5f6be577c889369d90a6a23194cb95588fcab46b",
+    "parameter_count": 4385920,
+    "variant": "base",
+    "trial": 0
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "ced86a2609038eb704aba91502830aeba436bbdc502f36482ab39a06e162d8a5",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 128,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 256.06685,
+        "wall_ms": 256.09201
+      },
+      {
+        "cpu_ms": 263.453024,
+        "wall_ms": 263.482698
+      },
+      {
+        "cpu_ms": 241.647607,
+        "wall_ms": 258.649652
+      }
+    ],
+    "median_cpu_ms": 256.06685,
+    "median_wall_ms": 258.649652,
+    "peak_rss_kib": 720312,
+    "losses": [
+      0.399294912815094,
+      0.3950660824775696,
+      0.3909471035003662,
+      0.38694852590560913
+    ],
+    "final_parameters_sha256": "ff95e043e6c6c7a8a5199223db4efcbceeac2dcdb25d0379d6c2c5d1739e99a3",
+    "final_gradients_sha256": "8a34b125f5d325b727999e31dacc63c3117837fc3acce2b48e27525874e1a4f3",
+    "parameter_count": 4385920,
+    "variant": "new",
+    "trial": 1
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "ced86a2609038eb704aba91502830aeba436bbdc502f36482ab39a06e162d8a5",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 128,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 266.244393,
+        "wall_ms": 266.243179
+      },
+      {
+        "cpu_ms": 251.39538,
+        "wall_ms": 251.393105
+      },
+      {
+        "cpu_ms": 230.129909,
+        "wall_ms": 230.129149
+      }
+    ],
+    "median_cpu_ms": 251.39538,
+    "median_wall_ms": 251.393105,
+    "peak_rss_kib": 720832,
+    "losses": [
+      0.399294912815094,
+      0.3950660824775696,
+      0.3909471035003662,
+      0.38694852590560913
+    ],
+    "final_parameters_sha256": "ff95e043e6c6c7a8a5199223db4efcbceeac2dcdb25d0379d6c2c5d1739e99a3",
+    "final_gradients_sha256": "8a34b125f5d325b727999e31dacc63c3117837fc3acce2b48e27525874e1a4f3",
+    "parameter_count": 4385920,
+    "variant": "new",
+    "trial": 2
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "a3d884e8d7c71756409e980915b2477ce12a2c40dae3f8e5864076b0f4c1dd31",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 128,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 271.932585,
+        "wall_ms": 271.945357
+      },
+      {
+        "cpu_ms": 245.461535,
+        "wall_ms": 245.459595
+      },
+      {
+        "cpu_ms": 243.131687,
+        "wall_ms": 259.387694
+      }
+    ],
+    "median_cpu_ms": 245.461535,
+    "median_wall_ms": 259.387694,
+    "peak_rss_kib": 721124,
+    "losses": [
+      0.399294912815094,
+      0.3950660824775696,
+      0.3909470736980438,
+      0.38694852590560913
+    ],
+    "final_parameters_sha256": "57448d7e1816920688162b8e4533f49c8be3e31cdf6a3aa1b007b6b91463d6e5",
+    "final_gradients_sha256": "15efdb014744123c12165afc5f6be577c889369d90a6a23194cb95588fcab46b",
+    "parameter_count": 4385920,
+    "variant": "base",
+    "trial": 3
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "a3d884e8d7c71756409e980915b2477ce12a2c40dae3f8e5864076b0f4c1dd31",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 128,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 277.402601,
+        "wall_ms": 277.411276
+      },
+      {
+        "cpu_ms": 308.930315,
+        "wall_ms": 318.284396
+      },
+      {
+        "cpu_ms": 253.882365,
+        "wall_ms": 253.930829
+      }
+    ],
+    "median_cpu_ms": 277.402601,
+    "median_wall_ms": 277.411276,
+    "peak_rss_kib": 735188,
+    "losses": [
+      0.399294912815094,
+      0.3950660824775696,
+      0.3909470736980438,
+      0.38694852590560913
+    ],
+    "final_parameters_sha256": "57448d7e1816920688162b8e4533f49c8be3e31cdf6a3aa1b007b6b91463d6e5",
+    "final_gradients_sha256": "15efdb014744123c12165afc5f6be577c889369d90a6a23194cb95588fcab46b",
+    "parameter_count": 4385920,
+    "variant": "base",
+    "trial": 4
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "ced86a2609038eb704aba91502830aeba436bbdc502f36482ab39a06e162d8a5",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 128,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 288.931382,
+        "wall_ms": 288.927951
+      },
+      {
+        "cpu_ms": 259.234363,
+        "wall_ms": 259.243269
+      },
+      {
+        "cpu_ms": 235.368362,
+        "wall_ms": 235.377166
+      }
+    ],
+    "median_cpu_ms": 259.234363,
+    "median_wall_ms": 259.243269,
+    "peak_rss_kib": 720580,
+    "losses": [
+      0.399294912815094,
+      0.3950660824775696,
+      0.3909471035003662,
+      0.38694852590560913
+    ],
+    "final_parameters_sha256": "ff95e043e6c6c7a8a5199223db4efcbceeac2dcdb25d0379d6c2c5d1739e99a3",
+    "final_gradients_sha256": "8a34b125f5d325b727999e31dacc63c3117837fc3acce2b48e27525874e1a4f3",
+    "parameter_count": 4385920,
+    "variant": "new",
+    "trial": 5
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "ced86a2609038eb704aba91502830aeba436bbdc502f36482ab39a06e162d8a5",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 128,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 264.700443,
+        "wall_ms": 264.697867
+      },
+      {
+        "cpu_ms": 253.94349,
+        "wall_ms": 253.953677
+      },
+      {
+        "cpu_ms": 244.927535,
+        "wall_ms": 244.93955
+      }
+    ],
+    "median_cpu_ms": 253.94349,
+    "median_wall_ms": 253.953677,
+    "peak_rss_kib": 721148,
+    "losses": [
+      0.399294912815094,
+      0.3950660824775696,
+      0.3909471035003662,
+      0.38694852590560913
+    ],
+    "final_parameters_sha256": "ff95e043e6c6c7a8a5199223db4efcbceeac2dcdb25d0379d6c2c5d1739e99a3",
+    "final_gradients_sha256": "8a34b125f5d325b727999e31dacc63c3117837fc3acce2b48e27525874e1a4f3",
+    "parameter_count": 4385920,
+    "variant": "new",
+    "trial": 6
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "a3d884e8d7c71756409e980915b2477ce12a2c40dae3f8e5864076b0f4c1dd31",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 128,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 262.172169,
+        "wall_ms": 262.196098
+      },
+      {
+        "cpu_ms": 331.440285,
+        "wall_ms": 347.307686
+      },
+      {
+        "cpu_ms": 235.111437,
+        "wall_ms": 235.110369
+      }
+    ],
+    "median_cpu_ms": 262.172169,
+    "median_wall_ms": 262.196098,
+    "peak_rss_kib": 722960,
+    "losses": [
+      0.399294912815094,
+      0.3950660824775696,
+      0.3909470736980438,
+      0.38694852590560913
+    ],
+    "final_parameters_sha256": "57448d7e1816920688162b8e4533f49c8be3e31cdf6a3aa1b007b6b91463d6e5",
+    "final_gradients_sha256": "15efdb014744123c12165afc5f6be577c889369d90a6a23194cb95588fcab46b",
+    "parameter_count": 4385920,
+    "variant": "base",
+    "trial": 7
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "a3d884e8d7c71756409e980915b2477ce12a2c40dae3f8e5864076b0f4c1dd31",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 512,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 1110.41652,
+        "wall_ms": 1127.367852
+      },
+      {
+        "cpu_ms": 1023.58264,
+        "wall_ms": 1023.595323
+      },
+      {
+        "cpu_ms": 1087.209151,
+        "wall_ms": 1105.21053
+      }
+    ],
+    "median_cpu_ms": 1087.209151,
+    "median_wall_ms": 1105.21053,
+    "peak_rss_kib": 731312,
+    "losses": [
+      0.47047486901283264,
+      0.4678732752799988,
+      0.4653109312057495,
+      0.4627878963947296
+    ],
+    "final_parameters_sha256": "b437fbaf048b9efd704be3153104c4d1d77440c3bbed310cd0c6b538a91348b3",
+    "final_gradients_sha256": "b6bc0c04a5ecd6113f826c9ac42e38d4d9a47de2ca4418601e4d460486adaee5",
+    "parameter_count": 4385920,
+    "variant": "base",
+    "trial": 0
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "ced86a2609038eb704aba91502830aeba436bbdc502f36482ab39a06e162d8a5",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 512,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 988.605176,
+        "wall_ms": 1004.891585
+      },
+      {
+        "cpu_ms": 971.709854,
+        "wall_ms": 971.742058
+      },
+      {
+        "cpu_ms": 945.128611,
+        "wall_ms": 966.251544
+      }
+    ],
+    "median_cpu_ms": 971.709854,
+    "median_wall_ms": 971.742058,
+    "peak_rss_kib": 728548,
+    "losses": [
+      0.47047486901283264,
+      0.4678732752799988,
+      0.4653109610080719,
+      0.4627878963947296
+    ],
+    "final_parameters_sha256": "efb6bc5fabdcf71aa338deecfec7e1d3519ba15a7d79b8db214012f7c13635a0",
+    "final_gradients_sha256": "0fdba36aed9d71f0706c7e7ee99900d66bb346396d5d43a07ce6cc1dfd210bd3",
+    "parameter_count": 4385920,
+    "variant": "new",
+    "trial": 1
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "ced86a2609038eb704aba91502830aeba436bbdc502f36482ab39a06e162d8a5",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 512,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 989.35529,
+        "wall_ms": 989.468348
+      },
+      {
+        "cpu_ms": 931.800295,
+        "wall_ms": 931.803844
+      },
+      {
+        "cpu_ms": 913.744539,
+        "wall_ms": 913.745973
+      }
+    ],
+    "median_cpu_ms": 931.800295,
+    "median_wall_ms": 931.803844,
+    "peak_rss_kib": 727660,
+    "losses": [
+      0.47047486901283264,
+      0.4678732752799988,
+      0.4653109610080719,
+      0.4627878963947296
+    ],
+    "final_parameters_sha256": "efb6bc5fabdcf71aa338deecfec7e1d3519ba15a7d79b8db214012f7c13635a0",
+    "final_gradients_sha256": "0fdba36aed9d71f0706c7e7ee99900d66bb346396d5d43a07ce6cc1dfd210bd3",
+    "parameter_count": 4385920,
+    "variant": "new",
+    "trial": 2
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "a3d884e8d7c71756409e980915b2477ce12a2c40dae3f8e5864076b0f4c1dd31",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 512,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 1106.386654,
+        "wall_ms": 1106.380972
+      },
+      {
+        "cpu_ms": 1206.881922,
+        "wall_ms": 1221.135316
+      },
+      {
+        "cpu_ms": 1193.224845,
+        "wall_ms": 1193.367741
+      }
+    ],
+    "median_cpu_ms": 1193.224845,
+    "median_wall_ms": 1193.367741,
+    "peak_rss_kib": 726680,
+    "losses": [
+      0.47047486901283264,
+      0.4678732752799988,
+      0.4653109312057495,
+      0.4627878963947296
+    ],
+    "final_parameters_sha256": "b437fbaf048b9efd704be3153104c4d1d77440c3bbed310cd0c6b538a91348b3",
+    "final_gradients_sha256": "b6bc0c04a5ecd6113f826c9ac42e38d4d9a47de2ca4418601e4d460486adaee5",
+    "parameter_count": 4385920,
+    "variant": "base",
+    "trial": 3
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "a3d884e8d7c71756409e980915b2477ce12a2c40dae3f8e5864076b0f4c1dd31",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 512,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 1112.558645,
+        "wall_ms": 1112.632349
+      },
+      {
+        "cpu_ms": 1327.167417,
+        "wall_ms": 1327.208137
+      },
+      {
+        "cpu_ms": 1483.743093,
+        "wall_ms": 1523.546954
+      }
+    ],
+    "median_cpu_ms": 1327.167417,
+    "median_wall_ms": 1327.208137,
+    "peak_rss_kib": 727148,
+    "losses": [
+      0.47047486901283264,
+      0.4678732752799988,
+      0.4653109312057495,
+      0.4627878963947296
+    ],
+    "final_parameters_sha256": "b437fbaf048b9efd704be3153104c4d1d77440c3bbed310cd0c6b538a91348b3",
+    "final_gradients_sha256": "b6bc0c04a5ecd6113f826c9ac42e38d4d9a47de2ca4418601e4d460486adaee5",
+    "parameter_count": 4385920,
+    "variant": "base",
+    "trial": 4
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "ced86a2609038eb704aba91502830aeba436bbdc502f36482ab39a06e162d8a5",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 512,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 961.51133,
+        "wall_ms": 961.574306
+      },
+      {
+        "cpu_ms": 945.067865,
+        "wall_ms": 958.606192
+      },
+      {
+        "cpu_ms": 923.40985,
+        "wall_ms": 923.451591
+      }
+    ],
+    "median_cpu_ms": 945.067865,
+    "median_wall_ms": 958.606192,
+    "peak_rss_kib": 726932,
+    "losses": [
+      0.47047486901283264,
+      0.4678732752799988,
+      0.4653109610080719,
+      0.4627878963947296
+    ],
+    "final_parameters_sha256": "efb6bc5fabdcf71aa338deecfec7e1d3519ba15a7d79b8db214012f7c13635a0",
+    "final_gradients_sha256": "0fdba36aed9d71f0706c7e7ee99900d66bb346396d5d43a07ce6cc1dfd210bd3",
+    "parameter_count": 4385920,
+    "variant": "new",
+    "trial": 5
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "ced86a2609038eb704aba91502830aeba436bbdc502f36482ab39a06e162d8a5",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 512,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 1196.682285,
+        "wall_ms": 1221.062439
+      },
+      {
+        "cpu_ms": 975.922269,
+        "wall_ms": 975.940759
+      },
+      {
+        "cpu_ms": 958.478914,
+        "wall_ms": 958.496486
+      }
+    ],
+    "median_cpu_ms": 975.922269,
+    "median_wall_ms": 975.940759,
+    "peak_rss_kib": 730636,
+    "losses": [
+      0.47047486901283264,
+      0.4678732752799988,
+      0.4653109610080719,
+      0.4627878963947296
+    ],
+    "final_parameters_sha256": "efb6bc5fabdcf71aa338deecfec7e1d3519ba15a7d79b8db214012f7c13635a0",
+    "final_gradients_sha256": "0fdba36aed9d71f0706c7e7ee99900d66bb346396d5d43a07ce6cc1dfd210bd3",
+    "parameter_count": 4385920,
+    "variant": "new",
+    "trial": 6
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "a3d884e8d7c71756409e980915b2477ce12a2c40dae3f8e5864076b0f4c1dd31",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 512,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 1479.332831,
+        "wall_ms": 1496.071679
+      },
+      {
+        "cpu_ms": 1412.662336,
+        "wall_ms": 1412.766884
+      },
+      {
+        "cpu_ms": 1446.826691,
+        "wall_ms": 1458.423264
+      }
+    ],
+    "median_cpu_ms": 1446.826691,
+    "median_wall_ms": 1458.423264,
+    "peak_rss_kib": 728636,
+    "losses": [
+      0.47047486901283264,
+      0.4678732752799988,
+      0.4653109312057495,
+      0.4627878963947296
+    ],
+    "final_parameters_sha256": "b437fbaf048b9efd704be3153104c4d1d77440c3bbed310cd0c6b538a91348b3",
+    "final_gradients_sha256": "b6bc0c04a5ecd6113f826c9ac42e38d4d9a47de2ca4418601e4d460486adaee5",
+    "parameter_count": 4385920,
+    "variant": "base",
+    "trial": 7
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "a3d884e8d7c71756409e980915b2477ce12a2c40dae3f8e5864076b0f4c1dd31",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 2048,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 5463.564571,
+        "wall_ms": 5542.582776
+      },
+      {
+        "cpu_ms": 5244.408335,
+        "wall_ms": 5598.897294
+      },
+      {
+        "cpu_ms": 5763.184423,
+        "wall_ms": 5873.854644
+      }
+    ],
+    "median_cpu_ms": 5463.564571,
+    "median_wall_ms": 5598.897294,
+    "peak_rss_kib": 752984,
+    "losses": [
+      0.3928332030773163,
+      0.3896368741989136,
+      0.38654279708862305,
+      0.38355472683906555
+    ],
+    "final_parameters_sha256": "ec590e4a48eba66cc939743250aa5dc96721f991e52bfecca00750fac3a13201",
+    "final_gradients_sha256": "54266ae22815d9b67b3eb16c2bfab19e18aba49971f95c7c4362e18d4727eec7",
+    "parameter_count": 4385920,
+    "variant": "base",
+    "trial": 0
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "ced86a2609038eb704aba91502830aeba436bbdc502f36482ab39a06e162d8a5",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 2048,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 4858.053503,
+        "wall_ms": 4912.48744
+      },
+      {
+        "cpu_ms": 4474.095689,
+        "wall_ms": 4501.005299
+      },
+      {
+        "cpu_ms": 4545.249782,
+        "wall_ms": 4572.263901
+      }
+    ],
+    "median_cpu_ms": 4545.249782,
+    "median_wall_ms": 4572.263901,
+    "peak_rss_kib": 752160,
+    "losses": [
+      0.39283323287963867,
+      0.3896368741989136,
+      0.3865428566932678,
+      0.38355475664138794
+    ],
+    "final_parameters_sha256": "baa6aa4bfb00d89c0278ca1d404c39f34c0ec93b5f55c0f71ac07e012c8a7a0e",
+    "final_gradients_sha256": "4f7c758f617155fcc75b5ef904055398375b7291359d03879fc73a951a68001c",
+    "parameter_count": 4385920,
+    "variant": "new",
+    "trial": 1
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "ced86a2609038eb704aba91502830aeba436bbdc502f36482ab39a06e162d8a5",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 2048,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 4869.740246,
+        "wall_ms": 4910.508591
+      },
+      {
+        "cpu_ms": 4934.945908,
+        "wall_ms": 4968.961836
+      },
+      {
+        "cpu_ms": 5040.912813,
+        "wall_ms": 5096.489286
+      }
+    ],
+    "median_cpu_ms": 4934.945908,
+    "median_wall_ms": 4968.961836,
+    "peak_rss_kib": 753420,
+    "losses": [
+      0.39283323287963867,
+      0.3896368741989136,
+      0.3865428566932678,
+      0.38355475664138794
+    ],
+    "final_parameters_sha256": "baa6aa4bfb00d89c0278ca1d404c39f34c0ec93b5f55c0f71ac07e012c8a7a0e",
+    "final_gradients_sha256": "4f7c758f617155fcc75b5ef904055398375b7291359d03879fc73a951a68001c",
+    "parameter_count": 4385920,
+    "variant": "new",
+    "trial": 2
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "a3d884e8d7c71756409e980915b2477ce12a2c40dae3f8e5864076b0f4c1dd31",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 2048,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 4790.268444,
+        "wall_ms": 4926.508504
+      },
+      {
+        "cpu_ms": 4887.105796,
+        "wall_ms": 4938.688256
+      },
+      {
+        "cpu_ms": 5011.862889,
+        "wall_ms": 5088.986448
+      }
+    ],
+    "median_cpu_ms": 4887.105796,
+    "median_wall_ms": 4938.688256,
+    "peak_rss_kib": 756388,
+    "losses": [
+      0.3928332030773163,
+      0.3896368741989136,
+      0.38654279708862305,
+      0.38355472683906555
+    ],
+    "final_parameters_sha256": "ec590e4a48eba66cc939743250aa5dc96721f991e52bfecca00750fac3a13201",
+    "final_gradients_sha256": "54266ae22815d9b67b3eb16c2bfab19e18aba49971f95c7c4362e18d4727eec7",
+    "parameter_count": 4385920,
+    "variant": "base",
+    "trial": 3
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "a3d884e8d7c71756409e980915b2477ce12a2c40dae3f8e5864076b0f4c1dd31",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 2048,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 4569.408368,
+        "wall_ms": 4596.698709
+      },
+      {
+        "cpu_ms": 4555.32251,
+        "wall_ms": 4592.852242
+      },
+      {
+        "cpu_ms": 4732.388716,
+        "wall_ms": 4751.853341
+      }
+    ],
+    "median_cpu_ms": 4569.408368,
+    "median_wall_ms": 4596.698709,
+    "peak_rss_kib": 754904,
+    "losses": [
+      0.3928332030773163,
+      0.3896368741989136,
+      0.38654279708862305,
+      0.38355472683906555
+    ],
+    "final_parameters_sha256": "ec590e4a48eba66cc939743250aa5dc96721f991e52bfecca00750fac3a13201",
+    "final_gradients_sha256": "54266ae22815d9b67b3eb16c2bfab19e18aba49971f95c7c4362e18d4727eec7",
+    "parameter_count": 4385920,
+    "variant": "base",
+    "trial": 4
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "ced86a2609038eb704aba91502830aeba436bbdc502f36482ab39a06e162d8a5",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 2048,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 4674.538957,
+        "wall_ms": 4674.444527
+      },
+      {
+        "cpu_ms": 4703.80136,
+        "wall_ms": 4741.487692
+      },
+      {
+        "cpu_ms": 5006.232599,
+        "wall_ms": 5058.067481
+      }
+    ],
+    "median_cpu_ms": 4703.80136,
+    "median_wall_ms": 4741.487692,
+    "peak_rss_kib": 754088,
+    "losses": [
+      0.39283323287963867,
+      0.3896368741989136,
+      0.3865428566932678,
+      0.38355475664138794
+    ],
+    "final_parameters_sha256": "baa6aa4bfb00d89c0278ca1d404c39f34c0ec93b5f55c0f71ac07e012c8a7a0e",
+    "final_gradients_sha256": "4f7c758f617155fcc75b5ef904055398375b7291359d03879fc73a951a68001c",
+    "parameter_count": 4385920,
+    "variant": "new",
+    "trial": 5
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "ced86a2609038eb704aba91502830aeba436bbdc502f36482ab39a06e162d8a5",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 2048,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 5127.072561,
+        "wall_ms": 5150.357593
+      },
+      {
+        "cpu_ms": 5867.492162,
+        "wall_ms": 5911.202705
+      },
+      {
+        "cpu_ms": 6586.269603,
+        "wall_ms": 6646.72198
+      }
+    ],
+    "median_cpu_ms": 5867.492162,
+    "median_wall_ms": 5911.202705,
+    "peak_rss_kib": 754664,
+    "losses": [
+      0.39283323287963867,
+      0.3896368741989136,
+      0.3865428566932678,
+      0.38355475664138794
+    ],
+    "final_parameters_sha256": "baa6aa4bfb00d89c0278ca1d404c39f34c0ec93b5f55c0f71ac07e012c8a7a0e",
+    "final_gradients_sha256": "4f7c758f617155fcc75b5ef904055398375b7291359d03879fc73a951a68001c",
+    "parameter_count": 4385920,
+    "variant": "new",
+    "trial": 6
+  },
+  {
+    "source_sha": "0ca75d3020649caa9ac4d46490141f2d74a8d33d",
+    "source_file_sha256": "a3d884e8d7c71756409e980915b2477ce12a2c40dae3f8e5864076b0f4c1dd31",
+    "torch": "2.15.0+cpu",
+    "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+    "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4",
+    "dataset_id": "sentence-transformers/stsb",
+    "dataset_split": "train",
+    "dataset_export_sha256": "273e1a5fe7711bfb40ffb8436625d1ff1acbcbd6aa8f945d3ad006df8982ee78",
+    "pair_selection": "score >= 0.6, exclude equal texts and any previously selected text",
+    "batch_size": 2048,
+    "max_seq_length": 32,
+    "mini_batch_size": 50,
+    "dropout": "disabled for deterministic cross-version comparison; model in train mode",
+    "optimizer": "AdamW lr=2e-5, defaults otherwise",
+    "warmup": 1,
+    "measured_steps": 3,
+    "affinity": [
+      6
+    ],
+    "threads": 1,
+    "timing_scope": "pretokenized forward, backward including GradCache replay, and optimizer.step; excludes model loading/tokenization",
+    "records": [
+      {
+        "cpu_ms": 5279.724152,
+        "wall_ms": 5327.25837
+      },
+      {
+        "cpu_ms": 6774.430798,
+        "wall_ms": 6824.736237
+      },
+      {
+        "cpu_ms": 5368.451361,
+        "wall_ms": 5415.345091
+      }
+    ],
+    "median_cpu_ms": 5368.451361,
+    "median_wall_ms": 5415.345091,
+    "peak_rss_kib": 753208,
+    "losses": [
+      0.3928332030773163,
+      0.3896368741989136,
+      0.38654279708862305,
+      0.38355472683906555
+    ],
+    "final_parameters_sha256": "ec590e4a48eba66cc939743250aa5dc96721f991e52bfecca00750fac3a13201",
+    "final_gradients_sha256": "54266ae22815d9b67b3eb16c2bfab19e18aba49971f95c7c4362e18d4727eec7",
+    "parameter_count": 4385920,
+    "variant": "base",
+    "trial": 7
+  }
+]

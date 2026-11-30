@@ -1,0 +1,147 @@
+{
+  "validation": [
+    {
+      "batch": 128,
+      "categories": {
+        "parameters": {
+          "count": 39,
+          "max_absolute_error": 1.4407560229301453e-06,
+          "worst_parameter": "0.model.encoder.layer.0.attention.self.key.bias",
+          "relative_l2_error": 3.987061173719067e-08,
+          "failed": []
+        },
+        "gradients": {
+          "count": 37,
+          "max_absolute_error": 8.940696716308594e-08,
+          "worst_parameter": "0.model.embeddings.token_type_embeddings.weight",
+          "relative_l2_error": 4.1356886680627847e-07,
+          "failed": []
+        }
+      }
+    },
+    {
+      "batch": 512,
+      "categories": {
+        "parameters": {
+          "count": 39,
+          "max_absolute_error": 8.381903171539307e-07,
+          "worst_parameter": "0.model.encoder.layer.0.attention.self.key.bias",
+          "relative_l2_error": 2.1308890766606147e-08,
+          "failed": []
+        },
+        "gradients": {
+          "count": 37,
+          "max_absolute_error": 2.9802322387695312e-08,
+          "worst_parameter": "0.model.embeddings.token_type_embeddings.weight",
+          "relative_l2_error": 3.6840839612606604e-07,
+          "failed": []
+        }
+      }
+    },
+    {
+      "batch": 2048,
+      "categories": {
+        "parameters": {
+          "count": 39,
+          "max_absolute_error": 3.0919909477233887e-07,
+          "worst_parameter": "0.model.encoder.layer.0.attention.self.key.bias",
+          "relative_l2_error": 8.313998652594538e-09,
+          "failed": []
+        },
+        "gradients": {
+          "count": 37,
+          "max_absolute_error": 4.470348358154297e-08,
+          "worst_parameter": "0.model.embeddings.token_type_embeddings.weight",
+          "relative_l2_error": 2.253356007479149e-07,
+          "failed": []
+        }
+      }
+    }
+  ],
+  "benchmarks": [
+    {
+      "batch": 128,
+      "variants": {
+        "base": {
+          "median_cpu_ms": 269.787385,
+          "median_wall_ms": 269.80368699999997,
+          "peak_rss_kib": 722042.0,
+          "parameter_digests": [
+            "57448d7e1816920688162b8e4533f49c8be3e31cdf6a3aa1b007b6b91463d6e5"
+          ],
+          "gradient_digests": [
+            "15efdb014744123c12165afc5f6be577c889369d90a6a23194cb95588fcab46b"
+          ]
+        },
+        "new": {
+          "median_cpu_ms": 255.00517,
+          "median_wall_ms": 256.3016645,
+          "peak_rss_kib": 720706.0,
+          "parameter_digests": [
+            "ff95e043e6c6c7a8a5199223db4efcbceeac2dcdb25d0379d6c2c5d1739e99a3"
+          ],
+          "gradient_digests": [
+            "8a34b125f5d325b727999e31dacc63c3117837fc3acce2b48e27525874e1a4f3"
+          ]
+        }
+      },
+      "cpu_change_percent": -5.479209118691742
+    },
+    {
+      "batch": 512,
+      "variants": {
+        "base": {
+          "median_cpu_ms": 1260.196131,
+          "median_wall_ms": 1260.287939,
+          "peak_rss_kib": 727892.0,
+          "parameter_digests": [
+            "b437fbaf048b9efd704be3153104c4d1d77440c3bbed310cd0c6b538a91348b3"
+          ],
+          "gradient_digests": [
+            "b6bc0c04a5ecd6113f826c9ac42e38d4d9a47de2ca4418601e4d460486adaee5"
+          ]
+        },
+        "new": {
+          "median_cpu_ms": 958.3888595,
+          "median_wall_ms": 965.174125,
+          "peak_rss_kib": 728104.0,
+          "parameter_digests": [
+            "efb6bc5fabdcf71aa338deecfec7e1d3519ba15a7d79b8db214012f7c13635a0"
+          ],
+          "gradient_digests": [
+            "0fdba36aed9d71f0706c7e7ee99900d66bb346396d5d43a07ce6cc1dfd210bd3"
+          ]
+        }
+      },
+      "cpu_change_percent": -23.94923012979795
+    },
+    {
+      "batch": 2048,
+      "variants": {
+        "base": {
+          "median_cpu_ms": 5127.7785785,
+          "median_wall_ms": 5177.0166735,
+          "peak_rss_kib": 754056.0,
+          "parameter_digests": [
+            "ec590e4a48eba66cc939743250aa5dc96721f991e52bfecca00750fac3a13201"
+          ],
+          "gradient_digests": [
+            "54266ae22815d9b67b3eb16c2bfab19e18aba49971f95c7c4362e18d4727eec7"
+          ]
+        },
+        "new": {
+          "median_cpu_ms": 4819.373634,
+          "median_wall_ms": 4855.2247640000005,
+          "peak_rss_kib": 753754.0,
+          "parameter_digests": [
+            "baa6aa4bfb00d89c0278ca1d404c39f34c0ec93b5f55c0f71ac07e012c8a7a0e"
+          ],
+          "gradient_digests": [
+            "4f7c758f617155fcc75b5ef904055398375b7291359d03879fc73a951a68001c"
+          ]
+        }
+      },
+      "cpu_change_percent": -6.014396678380296
+    }
+  ]
+}

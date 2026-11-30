@@ -1,0 +1,6 @@
+{
+  "dataset_id": "sentence-transformers/stsb",
+  "revision": "ab7a5ac0e35aa22088bdcf23e7fd99b220e53308",
+  "model_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors",
+  "model_revision": "f3cb857cba53019a20df283396bcca179cf051a4"
+}
