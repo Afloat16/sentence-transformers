@@ -181,6 +181,12 @@ def _create_minibatch(sentence_feature: dict[str, Any], begin: int, end: int) ->
                 r_begin, r_end = custom_ranges[key]
                 if r_begin != r_end:
                     result[key] = value[r_begin:r_end]
+            elif key in ("position_ids", "token_type_ids") and value.ndim == 2 and value.shape[0] == 1:
+                # Transformers can broadcast one token-position/segment row over the batch.
+                # Keep that row in every mini-batch while still trimming trailing padding.
+                result[key] = (
+                    value[:, :token_axis_end] if token_axis_end is not None and value.shape[1] == seq_width else value
+                )
             elif token_axis_end is not None and value.ndim >= 2 and value.shape[1] == seq_width:
                 result[key] = value[begin:end, :token_axis_end]
             else:
