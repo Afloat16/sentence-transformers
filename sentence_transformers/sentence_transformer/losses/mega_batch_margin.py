@@ -15,6 +15,7 @@ from sentence_transformers.base.losses.gradcache import (
 )
 from sentence_transformers.base.losses.merged_forward import embed_columns
 from sentence_transformers.sentence_transformer.model import SentenceTransformer
+from sentence_transformers.util.tensor import _convert_to_batch_tensor
 
 
 class MegaBatchMarginLoss(CachedLossMixin, nn.Module):
@@ -152,13 +153,14 @@ class MegaBatchMarginLoss(CachedLossMixin, nn.Module):
         this needs every (anchor, positive) similarity. Only ``mini_batch_size`` rows of that matrix are
         materialized at a time.
         """
+        if with_backward:
+            return self._calculate_loss_and_backward(reps)
+
         anchors = torch.cat(reps[0])
         positives = torch.cat(reps[1])
         batch_size = len(anchors)
 
-        # Chunking only saves memory when each chunk's graph is freed as we go: back-propagated
-        # here, or never built. Otherwise every chunk keeps its own normalized copy of `positives`.
-        chunk_size = self.mini_batch_size if with_backward or not torch.is_grad_enabled() else batch_size
+        chunk_size = self.mini_batch_size if not torch.is_grad_enabled() else batch_size
 
         losses = []
         for begin in range(0, batch_size, chunk_size):
@@ -179,12 +181,41 @@ class MegaBatchMarginLoss(CachedLossMixin, nn.Module):
             chunk_loss = (
                 F.relu(self.positive_margin - positive_scores) + F.relu(negatives_max - self.negative_margin)
             ).sum() / batch_size
-            if with_backward:
-                chunk_loss.backward()
-                chunk_loss = chunk_loss.detach()
             losses.append(chunk_loss)
 
         return sum(losses)
+
+    def _calculate_loss_and_backward(self, reps: list[list[Tensor]]) -> Tensor:
+        anchors = util.normalize_embeddings(_convert_to_batch_tensor(torch.cat(reps[0])))
+        positives = util.normalize_embeddings(_convert_to_batch_tensor(torch.cat(reps[1])))
+        batch_size = len(anchors)
+
+        # Mining selects a column but does not need a gradient for every candidate.
+        negatives = []
+        with torch.no_grad():
+            for begin in range(0, batch_size, self.mini_batch_size):
+                end = min(begin + self.mini_batch_size, batch_size)
+                rows = torch.arange(end - begin, device=anchors.device)
+                scores = anchors[begin:end] @ positives.T
+                scores[rows, rows + begin] = -torch.inf
+                negatives.append(scores.max(dim=1).indices)
+                del scores
+
+        diagonal = torch.arange(batch_size, device=anchors.device)
+        negative_indices = torch.cat(negatives)
+        pair_indices = torch.stack((diagonal, negative_indices), dim=1)
+        scores = torch.bmm(anchors[:, None, :], positives[pair_indices].transpose(1, 2)).squeeze(1)
+        positive_scores = scores[:, 0]
+        negative_scores = scores[:, 1].masked_fill(negative_indices == diagonal, -torch.inf)
+        per_item_loss = F.relu(self.positive_margin - positive_scores) + F.relu(negative_scores - self.negative_margin)
+        # Preserve the cached path's reduction order, including autocast rounding.
+        loss = sum(
+            per_item_loss[begin : begin + self.mini_batch_size].sum() / batch_size
+            for begin in range(0, batch_size, self.mini_batch_size)
+        )
+        # Only the selected pairs are in the graph, so this backward has linear storage.
+        loss.backward()
+        return loss.detach()
 
     def forward_mini_batched(self, sentence_features: Iterable[dict[str, Tensor]], labels: Tensor) -> Tensor:
         sentence_features = list(sentence_features)

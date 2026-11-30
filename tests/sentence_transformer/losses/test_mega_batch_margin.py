@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import warnings
+from contextlib import nullcontext
 
 import pytest
 import torch
 
-from sentence_transformers import SentenceTransformer
+from sentence_transformers import SentenceTransformer, util
 from sentence_transformers.sentence_transformer.losses import (
     AdaptiveLayerLoss,
     MatryoshkaLoss,
@@ -16,6 +17,37 @@ from tests.sentence_transformer.losses.utils import assert_trained, disable_drop
 
 ANCHORS = ["anchor a", "anchor b", "anchor c", "anchor d", "anchor e", "anchor f", "anchor g"]
 POSITIVES = ["positive a", "positive b", "positive c", "positive d", "positive e", "positive f", "positive g"]
+
+
+@pytest.mark.parametrize("batch_size", [1, 7, 101])
+@pytest.mark.parametrize("dtype", [torch.float64, torch.float32, torch.float16, torch.bfloat16])
+def test_mega_batch_margin_cached_selected_pair_gradients(batch_size: int, dtype: torch.dtype) -> None:
+    generator = torch.Generator().manual_seed(21)
+    anchors = torch.randn(batch_size, 17, generator=generator, dtype=dtype)
+    positives = torch.randn(batch_size, 17, generator=generator, dtype=dtype)
+    if batch_size > 1:
+        positives[1:4] = positives[0]  # Ties must send the gradient to the same first negative.
+        anchors[-1] = 0
+
+    for autocast in [False, True] if dtype == torch.float32 else [False]:
+        inputs = [anchors.clone().requires_grad_(), positives.clone().requires_grad_()]
+        reference = [value.detach().clone().requires_grad_() for value in inputs]
+        loss = MegaBatchMarginLoss(torch.nn.Identity(), use_mini_batched_version=False, mini_batch_size=3)
+        context = torch.autocast("cpu", dtype=torch.bfloat16) if autocast else nullcontext()
+        with context:
+            scores = util.pytorch_cos_sim(*reference)
+            positive_scores = scores.diag()
+            negative_scores = scores.masked_fill(torch.eye(batch_size, dtype=torch.bool), -torch.inf).max(dim=1).values
+            per_item_loss = torch.relu(0.8 - positive_scores) + torch.relu(negative_scores - 0.3)
+            expected = sum(per_item_loss[begin : begin + 3].sum() / batch_size for begin in range(0, batch_size, 3))
+            actual = loss.calculate_loss([[inputs[0]], [inputs[1]]], with_backward=True)
+        expected.backward()
+
+        torch.testing.assert_close(actual, expected.detach(), rtol=1e-3 if autocast else 1e-5, atol=1e-6)
+        for value, expected_value in zip(inputs, reference):
+            torch.testing.assert_close(
+                value.grad, expected_value.grad, rtol=1e-2 if autocast else 1e-4, atol=1e-5 if autocast else 1e-6
+            )
 
 
 def _loss_and_grads(
