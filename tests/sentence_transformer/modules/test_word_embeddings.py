@@ -129,6 +129,134 @@ def test_word_embeddings_respects_max_seq_length(prompt, expected_ids, expected_
     )
 
 
+def _prompt_word_embedding_model(pooling_mode="mean", max_seq_length=100):
+    vocab = ["PADDING_TOKEN", "query", "alpha", "beta", "gamma"]
+    words = WordEmbeddings(
+        tokenizer=WhitespaceTokenizer(vocab=vocab),
+        embedding_weights=torch.tensor([[0.0, 0.0], [10.0, 20.0], [1.0, 0.0], [0.0, 1.0], [2.0, 3.0]]),
+        update_embeddings=True,
+        max_seq_length=max_seq_length,
+    )
+    modules = [words, Pooling(2, pooling_mode, include_prompt=False)]
+    model = SentenceTransformer(modules=modules, device="cpu")
+    model.model_card_data.generate_widget_examples = False
+    return model
+
+
+@pytest.mark.parametrize("pooling_mode", ["mean", "mean_sqrt_len_tokens"])
+@pytest.mark.parametrize("prompt", ["query: ", "the unknown query: ", "the unknown ", ""])
+def test_word_embeddings_excludes_prompt_in_encode(pooling_mode, prompt):
+    model = _prompt_word_embedding_model(pooling_mode)
+    texts = ["alpha beta", "gamma", ""]
+    expected = model.encode(texts, convert_to_tensor=True)
+
+    actual = model.encode(texts, prompt=prompt, convert_to_tensor=True)
+
+    torch.testing.assert_close(actual, expected)
+    # Retaining the prompt must keep the original result.
+    model.set_pooling_include_prompt(True)
+    torch.testing.assert_close(
+        model.encode(texts, prompt=prompt, convert_to_tensor=True),
+        model.encode([prompt + text for text in texts], convert_to_tensor=True),
+    )
+
+
+@pytest.mark.parametrize("max_seq_length, expected_text", [(1, ""), (2, "alpha")])
+def test_word_embeddings_excludes_truncated_prompt(max_seq_length, expected_text):
+    model = _prompt_word_embedding_model(max_seq_length=max_seq_length)
+    torch.testing.assert_close(
+        model.encode(["alpha beta", ""], prompt="query: ", convert_to_tensor=True),
+        model.encode([expected_text, ""], convert_to_tensor=True),
+    )
+
+
+def test_word_embeddings_prompt_exclusion_round_trip(tmp_path):
+    model = _prompt_word_embedding_model()
+    texts = ["alpha beta", "gamma", ""]
+    expected = model.encode(texts, convert_to_tensor=True)
+    model.save_pretrained(str(tmp_path))
+
+    loaded = SentenceTransformer(str(tmp_path), device="cpu")
+
+    torch.testing.assert_close(loaded.encode(texts, prompt="query: ", convert_to_tensor=True), expected)
+
+
+@pytest.mark.parametrize("template", [None, "[CLS] $A [SEP]", "$A [SEP] [CLS]"])
+@pytest.mark.parametrize("prompt", ["query ", "unknown ", "   "])
+def test_word_embeddings_prompt_excludes_hf_prefix_not_trailing_separator(template, prompt):
+    from tokenizers import Tokenizer
+    from tokenizers.models import WordLevel
+    from tokenizers.pre_tokenizers import WhitespaceSplit
+    from tokenizers.processors import TemplateProcessing
+    from transformers import PreTrainedTokenizerFast
+
+    vocab = ["[PAD]", "[UNK]", "[CLS]", "[SEP]", "query", "alpha", "beta"]
+    tokenizer = Tokenizer(WordLevel(dict(zip(vocab, range(len(vocab)))), unk_token="[UNK]"))
+    tokenizer.pre_tokenizer = WhitespaceSplit()
+    if template:
+        tokenizer.post_processor = TemplateProcessing(single=template, special_tokens=[("[CLS]", 2), ("[SEP]", 3)])
+    tokenizer = PreTrainedTokenizerFast(
+        tokenizer_object=tokenizer, unk_token="[UNK]", pad_token="[PAD]", cls_token="[CLS]", sep_token="[SEP]"
+    )
+    words = WordEmbeddings(tokenizer, torch.tensor([[0.0], [0.0], [10.0], [3.0], [20.0], [1.0], [2.0]]))
+    modules = [words, Pooling(1, include_prompt=False)]
+    model = SentenceTransformer(modules=modules, device="cpu")
+
+    actual = model.encode(["alpha beta", "beta"], prompt=prompt, convert_to_tensor=True)
+
+    if not prompt.strip():
+        # A prompt with no content tokens must not exclude the input's special tokens.
+        expected = model.encode(["alpha beta", "beta"], convert_to_tensor=True)
+    elif template == "[CLS] $A [SEP]":
+        # Exclude [CLS] + the prompt; [SEP] remains after the text and contributes normally.
+        expected = [[6.0 / 3.0], [5.0 / 2.0]]
+    elif template == "$A [SEP] [CLS]":
+        # Both automatically appended tokens remain after the text, not in the prompt.
+        expected = [[16.0 / 4.0], [15.0 / 3.0]]
+    else:
+        # An unknown prompt token is content, not an automatically added trailing separator.
+        expected = [[3.0 / 2.0], [2.0]]
+    torch.testing.assert_close(actual, torch.as_tensor(expected))
+
+
+def test_word_embeddings_excluded_prompt_does_not_train(tmp_path):
+    pytest.importorskip("accelerate")
+    datasets = pytest.importorskip("datasets")
+    from sentence_transformers import SentenceTransformerTrainer, SentenceTransformerTrainingArguments
+    from sentence_transformers.sentence_transformer.losses import MSELoss
+
+    model = _prompt_word_embedding_model()
+    before = model[0].emb_layer.weight.detach().clone()
+    trainer = SentenceTransformerTrainer(
+        model=model,
+        train_dataset=datasets.Dataset.from_dict(
+            {"sentence": ["alpha beta", "gamma"], "label": [[0.2, 0.4], [0.8, 0.1]]}
+        ),
+        loss=MSELoss(model),
+        args=SentenceTransformerTrainingArguments(
+            output_dir=str(tmp_path),
+            prompts="query: ",
+            per_device_train_batch_size=2,
+            max_steps=2,
+            learning_rate=0.01,
+            weight_decay=0.0,
+            save_strategy="no",
+            logging_strategy="no",
+            report_to=[],
+            use_cpu=True,
+            disable_tqdm=True,
+        ),
+    )
+
+    result = trainer.train()
+
+    assert result.global_step == 2
+    assert torch.isfinite(torch.tensor(result.training_loss))
+    after = model[0].emb_layer.weight
+    torch.testing.assert_close(after[1], before[1], rtol=0, atol=0)
+    assert not torch.equal(after[2:], before[2:])
+
+
 def test_hf_tokenizer_preprocess_returns_token_id_lists(stsb_bert_tiny_model: SentenceTransformer):
     tokenizer = stsb_bert_tiny_model.tokenizer
     model = WordEmbeddings(
