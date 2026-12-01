@@ -174,28 +174,29 @@ class EmbedDistillLoss(nn.Module):
             )
 
         embeddings = embed_columns(self.model, sentence_features)
+        teacher_embeddings = self._prepare_teacher_embeddings(labels, len(embeddings))
+        return self.compute_loss_from_embeddings(embeddings, teacher_embeddings)
 
+    @staticmethod
+    def _prepare_teacher_embeddings(labels: Tensor, num_columns: int) -> list[Tensor]:
         labels = labels.detach()
         if labels.dim() == 2:
             # Same teacher embedding targeted by every input column (broadcast).
-            teacher_embeddings = [labels for _ in embeddings]
+            return [labels for _ in range(num_columns)]
         elif labels.dim() == 3:
-            num_columns = labels.size(1)
-            if num_columns != len(embeddings):
+            if labels.size(1) != num_columns:
                 raise ValueError(
-                    f"Number of label columns ({num_columns}) does not match number of input "
-                    f"text columns ({len(embeddings)}). Either pass 3D labels with shape "
-                    f"(batch_size, {len(embeddings)}, teacher_dim), or pass 2D labels of shape "
+                    f"Number of label columns ({labels.size(1)}) does not match number of input "
+                    f"text columns ({num_columns}). Either pass 3D labels with shape "
+                    f"(batch_size, {num_columns}, teacher_dim), or pass 2D labels of shape "
                     f"(batch_size, teacher_dim) to broadcast a single label across all columns."
                 )
-            teacher_embeddings = [labels[:, i] for i in range(num_columns)]
+            return [labels[:, i] for i in range(num_columns)]
         else:
             raise ValueError(
                 f"Expected labels to be 2D (batch_size, teacher_dim) or "
                 f"3D (batch_size, num_columns, teacher_dim); got {labels.dim()}D."
             )
-
-        return self.compute_loss_from_embeddings(embeddings, teacher_embeddings)
 
     def compute_loss_from_embeddings(self, embeddings: list[Tensor], teacher_embeddings: list[Tensor]) -> Tensor:
         """Compute the embedding-distillation loss from already-computed embedding lists.

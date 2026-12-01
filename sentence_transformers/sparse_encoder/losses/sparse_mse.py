@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from torch import Tensor
+
 from sentence_transformers.sentence_transformer.losses.mse import MSELoss
 from sentence_transformers.sparse_encoder.model import SparseEncoder
 
@@ -10,6 +12,10 @@ class SparseMSELoss(MSELoss):
         Computes the MSE loss between the computed embedding and a target embedding. This loss
         is used when extending embeddings to new languages as described in our publication
         Making Monolingual Sentence Embeddings Multilingual using Knowledge Distillation.
+
+        This loss can also be used inside :class:`SpladeLoss` or :class:`CachedSpladeLoss`.
+        Teacher labels have shape ``(batch_size, teacher_dim)`` for a shared target across input
+        columns, or ``(batch_size, num_columns, teacher_dim)`` for a target per input column.
 
         Args:
             model: SparseEncoder
@@ -58,3 +64,10 @@ class SparseMSELoss(MSELoss):
 
         """
         super().__init__(model)
+
+    def compute_loss_from_embeddings(
+        self, embeddings: list[Tensor], teacher_embeddings: Tensor | list[Tensor]
+    ) -> Tensor:
+        if isinstance(teacher_embeddings, Tensor):
+            teacher_embeddings = self._prepare_teacher_embeddings(teacher_embeddings, len(embeddings))
+        return super().compute_loss_from_embeddings(embeddings, teacher_embeddings)
