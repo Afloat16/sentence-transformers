@@ -27,7 +27,7 @@ from sentence_transformers import (
     SentenceTransformerTrainingArguments,
 )
 from sentence_transformers.base.modules import Normalize, Router
-from sentence_transformers.base.training_args import MultiDatasetBatchSamplers
+from sentence_transformers.base.training_args import BatchSamplers, MultiDatasetBatchSamplers
 from sentence_transformers.sentence_transformer.losses import (
     CachedGISTEmbedLoss,
     ContrastiveTensionLoss,
@@ -639,6 +639,73 @@ def loss_training_model() -> SentenceTransformer:
     model = SentenceTransformer(modules=[StaticEmbedding(tokenizer, embedding_weights=weights)], device="cpu")
     model.model_card_data.generate_widget_examples = False
     return model
+
+
+@pytest.mark.parametrize(
+    ("batch_sampler", "multi_dataset_batch_sampler"),
+    [
+        (BatchSamplers.BATCH_SAMPLER, None),
+        (BatchSamplers.NO_DUPLICATES, None),
+        (BatchSamplers.NO_DUPLICATES, MultiDatasetBatchSamplers.ROUND_ROBIN),
+        (BatchSamplers.NO_DUPLICATES, MultiDatasetBatchSamplers.PROPORTIONAL),
+    ],
+)
+def test_trainer_data_seed_controls_batch_order(
+    loss_training_model: SentenceTransformer,
+    tmp_path: Path,
+    batch_sampler: BatchSamplers,
+    multi_dataset_batch_sampler: MultiDatasetBatchSamplers | None,
+) -> None:
+    def get_batches(seed: int, data_seed: int | None):
+        model = deepcopy(loss_training_model)
+        dataset = Dataset.from_dict(
+            {
+                "sentence": [f"hello sample{i}" for i in range(32)],
+                "label": [[float(i)] * model.get_embedding_dimension() for i in range(32)],
+            }
+        )
+        if multi_dataset_batch_sampler is not None:
+            dataset = DatasetDict({"a": dataset.select(range(16)), "b": dataset.select(range(16, 32))})
+        trainer = SentenceTransformerTrainer(
+            model=model,
+            train_dataset=dataset,
+            loss=MSELoss(model),
+            args=SentenceTransformerTrainingArguments(
+                output_dir=str(tmp_path),
+                seed=seed,
+                data_seed=data_seed,
+                batch_sampler=batch_sampler,
+                multi_dataset_batch_sampler=multi_dataset_batch_sampler or MultiDatasetBatchSamplers.PROPORTIONAL,
+                per_device_train_batch_size=4,
+                max_steps=2,
+                learning_rate=0.01,
+                save_strategy="no",
+                logging_strategy="no",
+                report_to=[],
+                use_cpu=True,
+                disable_tqdm=True,
+            ),
+        )
+        dataloader = trainer.get_train_dataloader()
+        epochs = []
+        for epoch in range(2):
+            dataloader.set_epoch(epoch)
+            epochs.append([batch["label"][:, 0].tolist() for batch in dataloader])
+        assert epochs[0] != epochs[1]
+        return epochs, trainer
+
+    batches, trainer = get_batches(seed=42, data_seed=123)
+    assert batches == get_batches(seed=42, data_seed=123)[0]
+    assert batches != get_batches(seed=42, data_seed=0)[0]
+    assert batches == get_batches(seed=99, data_seed=123)[0]
+    assert get_batches(seed=42, data_seed=None)[0] == get_batches(seed=42, data_seed=42)[0]
+
+    weights = next(trainer.model.parameters())
+    before = weights.detach().clone()
+    result = trainer.train()
+    assert result.global_step == 2
+    assert torch.isfinite(torch.tensor(result.training_loss))
+    assert not torch.equal(weights, before)
 
 
 def test_embedding_distillation_with_tensor_formatted_labels(loss_training_model, tmp_path):
