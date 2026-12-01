@@ -87,6 +87,17 @@ class WordEmbeddings(InputModule):
             "attention_mask": torch.tensor(attention_masks, dtype=torch.long),
             "sentence_lengths": torch.tensor(sentence_lengths, dtype=torch.long),
         }
+        if prompt:
+            if isinstance(self.tokenizer, TransformersTokenizerWrapper):
+                tokenized_prompt = self.tokenizer.tokenizer(prompt, return_special_tokens_mask=True)
+                prompt_length = len(tokenized_prompt["input_ids"])
+                # Automatically appended special tokens belong after the input, not
+                # between the prompt and the input. An UNK in the prompt still counts.
+                while prompt_length and tokenized_prompt["special_tokens_mask"][prompt_length - 1]:
+                    prompt_length -= 1
+            else:
+                prompt_length = len(self.tokenizer.tokenize(prompt, **kwargs))
+            output["prompt_length"] = prompt_length
 
         return output
 

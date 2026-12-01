@@ -184,6 +184,11 @@ class Pooling(Module):
         accumulation_dtype = (
             torch.float32 if token_embeddings.dtype in (torch.float16, torch.bfloat16) else token_embeddings.dtype
         )
+        token_weights_sum = features.get("token_weights_sum")
+        if prompt_length and token_weights_sum is not None and "token_weights" in features:
+            # WordWeights runs before Pooling, so its sum still includes the prompt.
+            # Apply the same effective mask to the normalizer and the embeddings.
+            token_weights_sum = (features["token_weights"] * attention_mask).sum(dim=1)
 
         # Pre-compute shared state for mean variants to avoid duplicate work.
         mean_sum: Tensor | None = None
@@ -208,8 +213,8 @@ class Pooling(Module):
                 if mean_sum is None:
                     mask = attention_mask.unsqueeze(-1).to(token_embeddings.dtype)
                     mean_sum = (token_embeddings * mask).sum(dim=1, dtype=accumulation_dtype)
-                    if "token_weights_sum" in features:
-                        mean_mask = features["token_weights_sum"].unsqueeze(-1)
+                    if token_weights_sum is not None:
+                        mean_mask = token_weights_sum.unsqueeze(-1)
                         mean_output_dtype = torch.promote_types(mean_output_dtype, mean_mask.dtype)
                         mean_mask = mean_mask.to(torch.promote_types(accumulation_dtype, mean_mask.dtype))
                     else:
@@ -233,8 +238,8 @@ class Pooling(Module):
                 weighted_mask = mask * weights
                 sum_embeddings = (token_embeddings * weighted_mask).sum(dim=1)
                 output_dtype = token_embeddings.dtype
-                if "token_weights_sum" in features:
-                    sum_mask = features["token_weights_sum"].unsqueeze(-1)
+                if token_weights_sum is not None:
+                    sum_mask = token_weights_sum.unsqueeze(-1)
                     output_dtype = torch.promote_types(output_dtype, sum_mask.dtype)
                     sum_mask = sum_mask.to(torch.promote_types(accumulation_dtype, sum_mask.dtype))
                 else:
