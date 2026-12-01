@@ -680,6 +680,7 @@ class Router(InputModule):
                 model_name_or_path=model_name_or_path,
                 trust_remote_code=trust_remote_code,
                 revision=revision,
+                code_revision=(kwargs.get("model_kwargs") or {}).get("code_revision"),
                 token=token,
                 cache_folder=cache_folder,
                 local_files_only=local_files_only,

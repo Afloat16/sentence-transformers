@@ -1641,7 +1641,7 @@ This pull request has been automatically generated to add {self.__class__.__name
         if module_class := self._module_classes.get(class_ref):
             return module_class
 
-        code_revision = model_kwargs.pop("code_revision", None) if model_kwargs else None
+        code_revision = model_kwargs.get("code_revision") if model_kwargs else None
         return import_module_class(
             class_ref,
             model_name_or_path=model_name_or_path,

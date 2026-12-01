@@ -24,8 +24,9 @@ from sentence_transformers import CrossEncoder, MultiVectorEncoder, SentenceTran
 from sentence_transformers.base.evaluation import BaseEvaluator
 from sentence_transformers.base.model import BaseModel
 from sentence_transformers.base.model_card import BaseModelCardData
-from sentence_transformers.base.modules import Dense
+from sentence_transformers.base.modules import Dense, Normalize, Router
 from sentence_transformers.base.modules.module import Module
+from sentence_transformers.sentence_transformer.modules import BoW
 
 
 @pytest.mark.parametrize("model_class", [SentenceTransformer, MultiVectorEncoder])
@@ -705,7 +706,7 @@ def test_load_module_class_from_ref_trust_remote_code_fallback(
 def test_load_module_class_from_ref_code_revision(
     stsb_bert_tiny_model: SentenceTransformer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With trust_remote_code=True and code_revision in model_kwargs, it should pop code_revision."""
+    """Keep the code revision available for subsequent modules and their underlying models."""
     captured_kwargs = {}
 
     def mock_get_class(class_ref, model_name_or_path, **kwargs):
@@ -725,8 +726,58 @@ def test_load_module_class_from_ref_code_revision(
         revision="main",
         model_kwargs=model_kwargs,
     )
-    assert "code_revision" not in model_kwargs
+    assert model_kwargs["code_revision"] == "v1.0"
     assert captured_kwargs.get("code_revision") == "v1.0"
+
+
+@pytest.mark.parametrize("behind_router", [False, True])
+@pytest.mark.parametrize("pin_code_revision", [False, True])
+def test_load_cached_custom_module_code_revision(tmp_path: Path, behind_router: bool, pin_code_revision: bool) -> None:
+    """Use real cached Hub snapshots to check which source revision runs during encode."""
+    repo_id = "sentence-transformers-testing/code-revision"
+    weights_revision = "a" * 40
+    code_revision = "b" * 40
+    snapshots = tmp_path / "models--sentence-transformers-testing--code-revision" / "snapshots"
+    checkpoint = snapshots / weights_revision
+    tail = Normalize()
+    if behind_router:
+        tail = Router({"query": [tail], "document": [tail]})
+    SentenceTransformer(modules=[BoW(["cat", "dog"]), tail]).save_pretrained(checkpoint, create_model_card=False)
+
+    modules_config = json.loads((checkpoint / "modules.json").read_text())
+    if behind_router:
+        config_path = checkpoint / modules_config[1]["path"] / "router_config.json"
+        config = json.loads(config_path.read_text())
+        config["types"] = {name: "custom_scale.CustomScale" for name in config["types"]}
+        config_path.write_text(json.dumps(config))
+    else:
+        modules_config[1]["type"] = "custom_scale.CustomScale"
+        (checkpoint / "modules.json").write_text(json.dumps(modules_config))
+
+    # The weight and code revisions intentionally provide different implementations.
+    # No Hub or dynamic-module loading methods are mocked.
+    for revision, factor in [(weights_revision, 1), (code_revision, 2)]:
+        source_path = snapshots / revision
+        source_path.mkdir(exist_ok=True)
+        (source_path / "custom_scale.py").write_text(
+            "from sentence_transformers.base.modules import Normalize\n"
+            "class CustomScale(Normalize):\n"
+            "    def forward(self, features):\n"
+            f"        features['sentence_embedding'] *= {factor}\n"
+            "        return features\n"
+        )
+
+    model = SentenceTransformer(
+        repo_id,
+        revision=weights_revision,
+        model_kwargs={"code_revision": code_revision} if pin_code_revision else None,
+        cache_folder=str(tmp_path),
+        local_files_only=True,
+        trust_remote_code=True,
+    )
+    expected = torch.eye(2) * (2 if pin_code_revision else 1)
+    for task in ["query", "document"]:
+        torch.testing.assert_close(model.encode(["cat", "dog"], task=task, convert_to_tensor=True), expected)
 
 
 @pytest.mark.parametrize("model_class", [SentenceTransformer, CrossEncoder, SparseEncoder])
