@@ -189,6 +189,8 @@ class DenoisingAutoEncoderLoss(nn.Module):
         return retokenized
 
     def forward(self, sentence_features: Iterable[dict[str, Tensor]], labels: Tensor) -> Tensor:
+        # The decoder is owned by the loss, so the Trainer does not switch its mode with the encoder.
+        self.decoder.train(self.model.training)
         source_features, target_features = tuple(sentence_features)
         if self.need_retokenization:
             # since the sentence_features here are all tokenized by encoder's tokenizer,

@@ -58,6 +58,57 @@ class LossWithoutModel(torch.nn.Module):
         self.encoder = model
 
 
+@pytest.mark.parametrize(
+    "loss_class", [ContrastiveTensionLoss, ContrastiveTensionLossInBatchNegatives, DenoisingAutoEncoderLoss]
+)
+def test_auxiliary_loss_models_follow_encoder_mode(stsb_bert_tiny_model, tmp_path, loss_class):
+    model = stsb_bert_tiny_model.to("cpu")
+    loss = loss_class(model)
+    auxiliary_model = loss.decoder if loss_class is DenoisingAutoEncoderLoss else loss.model1
+    modes = []
+
+    def record_mode(module, inputs, output):
+        modes.append((model.training, module.training))
+
+    handles = [
+        module.register_forward_hook(record_mode)
+        for module in auxiliary_model.modules()
+        if isinstance(module, torch.nn.Dropout)
+    ]
+    data = {"source": ["hello world", "hello", "hello sentence", "world"]}
+    if loss_class is not ContrastiveTensionLossInBatchNegatives:
+        data["target"] = ["hello world", "world", "hello sentence", "hello"]
+    dataset = Dataset.from_dict(data)
+    trainer = SentenceTransformerTrainer(
+        model=model,
+        loss=loss,
+        train_dataset=dataset,
+        eval_dataset=dataset,
+        args=SentenceTransformerTrainingArguments(
+            output_dir=str(tmp_path),
+            use_cpu=True,
+            report_to=[],
+            max_steps=2,
+            per_device_train_batch_size=2,
+            per_device_eval_batch_size=2,
+            eval_strategy="steps",
+            eval_steps=1,
+            save_strategy="no",
+            logging_strategy="no",
+            disable_tqdm=True,
+        ),
+    )
+    try:
+        trainer.train()
+        # Check both training steps and the intervening evaluations. Pretrained auxiliary
+        # transformers start in eval mode and are not children of the Trainer's model.
+        assert set(modes) == {(True, True), (False, False)}
+        assert trainer.evaluate()["eval_loss"] == pytest.approx(trainer.evaluate()["eval_loss"])
+    finally:
+        for handle in handles:
+            handle.remove()
+
+
 @pytest.mark.parametrize("cross_encoder", [False, True])
 @pytest.mark.parametrize("as_dict", [False, True])
 @pytest.mark.parametrize("as_factory", [False, True])

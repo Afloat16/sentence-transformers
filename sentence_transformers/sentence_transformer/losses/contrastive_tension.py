@@ -133,6 +133,8 @@ class ContrastiveTensionLoss(nn.Module):
         return self.model
 
     def forward(self, sentence_features: Iterable[dict[str, Tensor]], labels: Tensor | None = None) -> Tensor:
+        # The Trainer switches the main encoder's mode, but this copy is owned by the loss.
+        self.model1.train(self.model.training)
         sentence_features1, sentence_features2 = tuple(sentence_features)
         reps_1 = self.model1(sentence_features1)["sentence_embedding"]  # (bsz, hdim)
         reps_2 = self.model(sentence_features2)["sentence_embedding"]
@@ -264,6 +266,8 @@ class ContrastiveTensionLossInBatchNegatives(nn.Module):
         return self.model
 
     def forward(self, sentence_features: Iterable[dict[str, Tensor]], labels: Tensor) -> Tensor:
+        # The Trainer switches the main encoder's mode, but this copy is owned by the loss.
+        self.model1.train(self.model.training)
         sentence_features = sentence_features[0]
         embeddings_a = self.model1(dict(sentence_features))["sentence_embedding"]  # (bsz, hdim)
         embeddings_b = self.model(dict(sentence_features))["sentence_embedding"]
