@@ -341,7 +341,8 @@ def test_multiple_labels_per_row_raise(
 
 @pytest.mark.parametrize("batch_size", [1, 3])
 @pytest.mark.parametrize("target_type", ["class", "column", "probabilities"])
-def test_cross_entropy_preserves_class_and_probability_targets(batch_size, target_type):
+@pytest.mark.parametrize("as_list", [False, True])
+def test_cross_entropy_preserves_class_and_probability_targets(batch_size, target_type, as_list):
     model = _ScoreModel(torch.tensor([[1.0, 2.0, -1.0], [0.0, 1.0, 2.0], [2.0, -1.0, 0.0]])[:batch_size])
     inputs = (["query"] * batch_size, [str(i) for i in range(batch_size)])
     labels = torch.tensor([0, 1, 2])[:batch_size]
@@ -349,6 +350,8 @@ def test_cross_entropy_preserves_class_and_probability_targets(batch_size, targe
         labels = torch.nn.functional.one_hot(labels, num_classes=3).float() * 0.7 + 0.1
     expected = torch.nn.functional.cross_entropy(model.scores, labels)
     actual_labels = labels[:, None] if target_type == "column" else labels
+    if as_list:
+        actual_labels = list(actual_labels)
     actual = CrossEntropyLoss(model)(inputs, actual_labels)
     torch.testing.assert_close(actual, expected)
     torch.testing.assert_close(

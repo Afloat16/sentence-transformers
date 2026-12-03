@@ -371,9 +371,17 @@ def test_trainer_router_mapping_per_column_rejected(reranker_bert_tiny_model: Cr
         )
 
 
-@pytest.mark.parametrize(("num_labels", "labels"), [(1, [1.0, 0.0, 1.0, 0.0]), (3, [2, 0, 1, 2])])
-def test_trainer_tensor_formatted_labels(tmp_path: Path, num_labels: int, labels: list) -> None:
-    """The default losses train on a dataset with tensor labels, e.g. after with_format("torch")."""
+@pytest.mark.parametrize(
+    ("num_labels", "labels"),
+    [
+        (1, [1.0, 0.0, 1.0, 0.0]),
+        (3, [2, 0, 1, 2]),
+        (3, [[0.1, 0.2, 0.7], [0.8, 0.1, 0.1], [0.2, 0.6, 0.2], [0.1, 0.1, 0.8]]),
+    ],
+)
+@pytest.mark.parametrize("torch_format", [False, True])
+def test_trainer_tensor_formatted_labels(tmp_path: Path, num_labels: int, labels: list, torch_format: bool) -> None:
+    """The default losses train on scalar or probability labels, including with_format("torch")."""
     from tokenizers import Tokenizer
     from tokenizers.models import WordLevel
     from tokenizers.pre_tokenizers import Whitespace
@@ -404,7 +412,9 @@ def test_trainer_tensor_formatted_labels(tmp_path: Path, num_labels: int, labels
             "document": ["hello world", "sunny today", "world", "hello sunny"],
             "label": labels,
         }
-    ).with_format("torch", columns=["label"], output_all_columns=True)
+    )
+    if torch_format:
+        dataset = dataset.with_format("torch", columns=["label"], output_all_columns=True)
     trainer = CrossEncoderTrainer(
         model=model,
         train_dataset=dataset,

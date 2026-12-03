@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from torch import Tensor, nn
+from torch import Tensor, nn, stack
 
 from sentence_transformers.cross_encoder.model import CrossEncoder
 from sentence_transformers.util import batch_to_device
@@ -11,7 +11,7 @@ class CrossEntropyLoss(nn.Module):
         """
         Computes the Cross Entropy Loss for a CrossEncoder model. This loss is used to train a model to predict the
         correct class label for a given pair of inputs. The number of classes should be equal to the number of model
-        output labels.
+        output labels. Labels can be integer class indices or vectors of class probabilities.
 
         Args:
             model (:class:`~sentence_transformers.cross_encoder.model.CrossEncoder`): A CrossEncoder model to be trained.
@@ -67,7 +67,11 @@ class CrossEntropyLoss(nn.Module):
             )
 
     def forward(
-        self, inputs: list[list[str]], labels: Tensor, prompt: str | None = None, task: str | None = None
+        self,
+        inputs: list[list[str]],
+        labels: Tensor | list[Tensor],
+        prompt: str | None = None,
+        task: str | None = None,
     ) -> Tensor:
         if len(inputs) != 2:
             raise ValueError(
@@ -79,6 +83,8 @@ class CrossEntropyLoss(nn.Module):
         tokens = batch_to_device(tokens, self.model.device)
         logits = self.model(tokens)["scores"]
         logits = self.activation_fn(logits)
+        if isinstance(labels, list):
+            labels = stack(labels)
         if not labels.is_floating_point() and labels.shape == (logits.shape[0], 1):
             labels = labels.view(-1)
         loss = self.ce_loss(logits, labels)
