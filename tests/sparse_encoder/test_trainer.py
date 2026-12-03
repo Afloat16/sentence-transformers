@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 import torch
-from transformers import TrainerState
+from transformers import TrainerCallback, TrainerState
 
 from sentence_transformers import SparseEncoder, SparseEncoderTrainer, SparseEncoderTrainingArguments
 from sentence_transformers.sparse_encoder.callbacks.splade_callbacks import (
@@ -485,6 +485,87 @@ def test_trainer_schedules_every_splade_loss(splade_bert_tiny_model: SparseEncod
     for splade_loss in loss.values():
         assert splade_loss.document_regularizer_weight == pytest.approx(3e-5 / 4)
         assert splade_loss.query_regularizer_weight == pytest.approx(5e-5 / 4)
+
+
+@pytest.mark.parametrize(
+    "scheduler_type, warmup_ratio, expected_scale",
+    [(SchedulerType.LINEAR, 1.0, 0.5), (SchedulerType.QUADRATIC, 1.0, 0.25), (SchedulerType.QUADRATIC, 1 / 3, 1.0)],
+)
+@pytest.mark.parametrize("loss_type", [SpladeLoss, CachedSpladeLoss])
+def test_resumed_splade_initial_evaluation_uses_scheduled_weights(
+    sparse_static_embedding_model, tmp_path, scheduler_type, warmup_ratio, expected_scale, loss_type
+):
+    class StopAfterTwoSteps(TrainerCallback):
+        def on_step_end(self, args, state, control, **kwargs):
+            if state.global_step == 2:
+                control.should_training_stop = True
+
+    initial_eval_logs = []
+
+    class RecordInitialEvaluation(TrainerCallback):
+        def on_log(self, args, state, control, logs=None, **kwargs):
+            if state.global_step == 2 and "eval_loss" in logs:
+                initial_eval_logs.append(logs.copy())
+
+    dataset = Dataset.from_dict(
+        {
+            "anchor": ["hello world", "beautiful day", "hello sentence", "good day"],
+            "positive": ["hello", "good day", "sentence", "beautiful day"],
+        }
+    )
+
+    def make_trainer(model, eval_on_start):
+        loss = loss_type(
+            model,
+            SparseMultipleNegativesRankingLoss(model),
+            document_regularizer_weight=3e-5,
+            query_regularizer_weight=5e-5,
+        )
+        return SparseEncoderTrainer(
+            model=model,
+            loss=loss,
+            train_dataset=dataset,
+            eval_dataset=dataset,
+            args=SparseEncoderTrainingArguments(
+                output_dir=str(tmp_path),
+                use_cpu=True,
+                report_to=[],
+                max_steps=4,
+                per_device_train_batch_size=2,
+                per_device_eval_batch_size=2,
+                save_steps=2,
+                logging_strategy="no",
+                eval_on_start=eval_on_start,
+                disable_tqdm=True,
+            ),
+            callbacks=[
+                SpladeRegularizerWeightSchedulerCallback(
+                    loss, scheduler_type=scheduler_type, warmup_ratio=warmup_ratio
+                ),
+                RecordInitialEvaluation() if eval_on_start else StopAfterTwoSteps(),
+            ],
+        )
+
+    make_trainer(sparse_static_embedding_model, eval_on_start=False).train()
+    checkpoint = tmp_path / "checkpoint-2"
+    resumed = make_trainer(SparseEncoder(str(checkpoint)), eval_on_start=True)
+    initial_eval_components = []
+
+    def record_components(module, inputs, output):
+        if not resumed.model.training:
+            initial_eval_components.append(output)
+
+    with resumed.loss.register_forward_hook(record_components):
+        resumed.train(resume_from_checkpoint=str(checkpoint))
+
+    assert len(initial_eval_logs) == 1
+    logs = initial_eval_logs[0]
+    assert logs["document_regularizer_weight"] == pytest.approx(3e-5 * expected_scale)
+    assert logs["query_regularizer_weight"] == pytest.approx(5e-5 * expected_scale)
+    assert initial_eval_components
+    for components in initial_eval_components:
+        assert components["document_regularizer_loss"] > 0
+        assert components["query_regularizer_loss"] > 0
 
 
 @pytest.mark.parametrize("as_dict", [False, True])

@@ -92,7 +92,13 @@ class SpladeRegularizerWeightSchedulerCallback(TrainerCallback):
         if self.warmup_steps <= 0:
             self.warmup_steps = 1  # Ensure at least one step for warmup
 
-        # Set initial weight values
+        # Restore the schedule before eval_on_start, which runs before the first on_step_begin.
+        self._current_query_regularizer_weight = self._calculate_weight_value(
+            state.global_step, self.max_query_regularizer_weight
+        )
+        self._current_document_regularizer_weight = self._calculate_weight_value(
+            state.global_step, self.max_document_regularizer_weight
+        )
         self.loss.query_regularizer_weight = self._current_query_regularizer_weight
         self.loss.document_regularizer_weight = self._current_document_regularizer_weight
 
