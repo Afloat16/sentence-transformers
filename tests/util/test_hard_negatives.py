@@ -305,6 +305,61 @@ def test_cross_encoder_rescores_with_only_min_score(
     assert [neg for _, neg in reported] == pytest.approx(expected_negative.tolist(), rel=1e-4, abs=1e-4)
 
 
+@pytest.mark.parametrize("batch_size", [2, 8])
+@pytest.mark.parametrize("range_max", [4, 9])
+@pytest.mark.parametrize("bi_encoder_dtype", [torch.float32, torch.float64])
+def test_cross_encoder_candidate_batches_preserve_query_alignment(
+    stsb_bert_tiny_model: SentenceTransformer,
+    reranker_bert_tiny_model: CrossEncoder,
+    batch_size: int,
+    range_max: int,
+    bi_encoder_dtype: torch.dtype,
+) -> None:
+    queries = QUERIES + ["What is the capital of Spain?"]
+    corpus = PASSAGES[:7]
+    dataset = Dataset.from_dict(
+        {
+            "query": queries + queries[:1],
+            "passage": [corpus[index % len(corpus)] for index in range(len(queries))] + corpus[6:],
+        }
+    )
+    positives = defaultdict(set)
+    for query, passage in zip(dataset["query"], dataset["passage"]):
+        positives[query].add(passage)
+
+    teacher = reranker_bert_tiny_model
+    expected_scores = teacher.predict([(query, passage) for query in queries for passage in corpus]).reshape(
+        len(queries), len(corpus)
+    )
+    result = mine_hard_negatives(
+        dataset,
+        stsb_bert_tiny_model.to(dtype=bi_encoder_dtype),
+        corpus=corpus,
+        cross_encoder=teacher,
+        batch_size=batch_size,
+        range_max=range_max,
+        num_negatives=2,
+        output_format="n-tuple",
+        output_scores=True,
+        verbose=False,
+    )
+
+    # Both windows retrieve the full corpus; the larger one also has -1 padding. Nine
+    # queries leave a partial final group at batch_size=8, and the first has two positives.
+    assert len(result) == len(dataset)
+    for row in result:
+        scores = expected_scores[queries.index(row["query"])]
+        negatives = sorted(
+            (index for index, passage in enumerate(corpus) if passage not in positives[row["query"]]),
+            key=lambda index: scores[index],
+            reverse=True,
+        )[:2]
+        assert [row["negative_1"], row["negative_2"]] == [corpus[index] for index in negatives]
+        assert row["scores"] == pytest.approx(
+            [scores[corpus.index(row["passage"])], *scores[negatives]], rel=1e-4, abs=1e-4
+        )
+
+
 def test_min_score_preserves_random_candidate_pool(
     dataset: Dataset, static_retrieval_mrl_en_v1_model: SentenceTransformer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1226,15 +1281,14 @@ def test_faiss_corpus_smaller_than_k_with_cross_encoder(
     static_retrieval_mrl_en_v1_model: SentenceTransformer,
     reranker_bert_tiny_model: CrossEncoder,
 ) -> None:
-    """The FAISS -1 padding must stay disqualified after the CrossEncoder rescoring.
+    """The FAISS -1 padding must stay disqualified when real candidates are rescored.
 
-    The rescoring assigns a fresh score to every candidate, so disqualifying the padding at search time
-    is not enough: the padded slots get a genuine score back and can be mined as negatives. A negative
-    ``absolute_margin`` keeps the margin filter from incidentally removing them.
+    A short index supplies fewer real negatives than requested. A negative ``absolute_margin``
+    keeps the margin filter from incidentally removing padded slots.
     """
     model = static_retrieval_mrl_en_v1_model
     corpus = passages[:4]
-    # The first query has two positives (max_positives == 2), so k = 3 + 2 overruns the 4 document corpus.
+    # The first query has two positives, so k = 3 + 2 + 1 overruns the 4 document corpus.
     queries_dup = queries[:3] + queries[:1]
     passages_dup = [passages[0], passages[1], passages[2], passages[3]]
     dataset_dup = Dataset.from_dict({"query": queries_dup, "passage": passages_dup})
@@ -1340,14 +1394,14 @@ def test_multi_process_pool_cleanup(failure: str | None) -> None:
     model.similarity.side_effect = cos_sim
     model.similarity_pairwise.side_effect = pairwise_cos_sim
     cross_encoder = Mock(spec=CrossEncoder)
-    cross_encoder.predict.side_effect = [torch.tensor([0.9, 0.1, 0.1]), torch.tensor([0.9])]
+    cross_encoder.predict.side_effect = [torch.tensor([0.9, 0.1]), torch.tensor([0.9])]
     error = RuntimeError("simulated inference failure")
     if failure in ("encode_document", "encode_query"):
         getattr(model, failure).side_effect = error
     elif failure == "candidates":
         cross_encoder.predict.side_effect = error
     elif failure == "positives":
-        cross_encoder.predict.side_effect = [torch.tensor([0.9, 0.1, 0.1]), error]
+        cross_encoder.predict.side_effect = [torch.tensor([0.9, 0.1]), error]
 
     kwargs = dict(
         dataset=dataset,
