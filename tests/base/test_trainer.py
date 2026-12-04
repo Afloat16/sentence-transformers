@@ -30,6 +30,7 @@ from sentence_transformers.base.modules import Normalize, Router
 from sentence_transformers.base.training_args import MultiDatasetBatchSamplers
 from sentence_transformers.sentence_transformer.losses import (
     CachedGISTEmbedLoss,
+    ContrastiveLoss,
     ContrastiveTensionLoss,
     ContrastiveTensionLossInBatchNegatives,
     CosineSimilarityLoss,
@@ -670,6 +671,54 @@ def test_embedding_distillation_with_tensor_formatted_labels(loss_training_model
     assert result.global_step == 1
     assert not torch.equal(weights, before)
     assert torch.isfinite(weights).all()
+
+
+@pytest.mark.parametrize("labels", [[True, False], [1, 0], [1.0, 0.0]], ids=["boolean", "integer", "float"])
+@pytest.mark.parametrize("size_average", [True, False])
+def test_contrastive_training_with_binary_labels(loss_training_model, tmp_path, labels, size_average):
+    model = loss_training_model
+    weights = next(model.parameters())
+    with torch.no_grad():
+        weights.zero_()
+        weights[1, 0] = 1
+        weights[2, :2] = 1
+    before = weights.detach().clone()
+    dataset = Dataset.from_dict({"a": ["hello world", "hello"], "b": ["hello", "world"], "label": labels})
+    trainer = SentenceTransformerTrainer(
+        model=model,
+        train_dataset=dataset,
+        loss=ContrastiveLoss(model, size_average=size_average),
+        args=SentenceTransformerTrainingArguments(
+            output_dir=str(tmp_path),
+            max_steps=1,
+            per_device_train_batch_size=2,
+            optim="sgd",
+            learning_rate=0.1,
+            lr_scheduler_type="constant",
+            max_grad_norm=0.0,
+            save_strategy="no",
+            report_to=[],
+            disable_tqdm=True,
+            use_cpu=True,
+        ),
+    )
+
+    # Compute the objective and one SGD update independently of the model and loss.
+    reference = before.clone().requires_grad_()
+    anchors = torch.stack([(reference[1] + reference[2]) / 2, reference[1]])
+    others = torch.stack([reference[1], reference[2]])
+    positive_distance, negative_distance = 1 - torch.nn.functional.cosine_similarity(anchors, others)
+    expected_loss = 0.5 * (positive_distance.square() + (0.5 - negative_distance).clamp_min(0).square())
+    if size_average:
+        expected_loss = expected_loss / 2
+    expected_loss.backward()
+
+    result = trainer.train()
+
+    assert result.global_step == 1
+    assert not torch.equal(weights, before)
+    torch.testing.assert_close(torch.tensor(result.training_loss), expected_loss.detach())
+    torch.testing.assert_close(weights, before - 0.1 * reference.grad)
 
 
 @pytest.mark.parametrize("gradient_accumulation_steps", [1, 2])
