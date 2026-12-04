@@ -12,6 +12,7 @@ except ImportError:
     from typing_extensions import Self
 
 from torch import Tensor, nn
+from transformers.dynamic_module_utils import custom_object_save
 from transformers.utils import logging
 
 from sentence_transformers.base.modality import format_modality, infer_batch_modality, is_message_dict
@@ -575,6 +576,8 @@ class Router(InputModule):
             except TypeError:
                 # Fallback for legacy models that do not support kwargs
                 model.save(model_path)
+            if type(model).__module__.startswith("transformers_modules."):
+                custom_object_save(model, model_path)
 
         # Get config dict and convert route_mappings keys to strings for JSON serialization
         config_dict = self.get_config_dict()
@@ -675,8 +678,21 @@ class Router(InputModule):
 
         modules = {}
         for model_id, model_type in config["types"].items():
+            class_ref = model_type
+            if (
+                model_type not in module_classes
+                and trust_remote_code
+                and model_type.startswith("transformers_modules.")
+            ):
+                module_file, class_name = model_type.rsplit(".", 2)[-2:]
+                module_subfolder = Path(subfolder, model_id).as_posix()
+                if cls.load_file_path(
+                    model_name_or_path, filename=f"{module_file}.py", subfolder=module_subfolder, **hub_kwargs
+                ):
+                    class_ref = Path(module_subfolder, f"{module_file}.{class_name}").as_posix()
+            # Preserve the saved type as the key for already imported checkpoint classes.
             module_class: type[Module] = module_classes.get(model_type) or import_module_class(
-                model_type,
+                class_ref,
                 model_name_or_path=model_name_or_path,
                 trust_remote_code=trust_remote_code,
                 revision=revision,
