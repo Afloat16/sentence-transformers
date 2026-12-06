@@ -77,11 +77,16 @@ class BoW(InputModule):
 
         for tokens in tokenized_texts:
             vector = torch.zeros(self.get_embedding_dimension(), dtype=torch.float32)
-            for token in tokens:
-                if self.cumulative_term_frequency:
-                    vector[token] += self.weights[token]
-                else:
-                    vector[token] = self.weights[token]
+            if self.cumulative_term_frequency and len(tokens) > 1:
+                token_ids = torch.tensor(tokens, dtype=torch.long)
+                token_weights = torch.tensor([self.weights[token] for token in tokens], dtype=torch.float32)
+                vector.index_add_(0, token_ids, token_weights)
+            else:
+                for token in tokens:
+                    if self.cumulative_term_frequency:
+                        vector[token] += self.weights[token]
+                    else:
+                        vector[token] = self.weights[token]
             vectors.append(vector)
 
         return {"sentence_embedding": torch.stack(vectors)}
