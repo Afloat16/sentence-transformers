@@ -4,6 +4,8 @@ import logging
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Literal
 
+import numpy as np
+
 from sentence_transformers.base.evaluation.evaluator import BaseEvaluator
 from sentence_transformers.sentence_transformer.readers import InputExample
 from sentence_transformers.util import (
@@ -15,8 +17,6 @@ from sentence_transformers.util import (
 from sentence_transformers.util.similarity import SimilarityFunction
 
 if TYPE_CHECKING:
-    import numpy as np
-
     from sentence_transformers.base.modality_types import SingleInput
     from sentence_transformers.sentence_transformer.model import SentenceTransformer
 
@@ -230,7 +230,19 @@ class TripletEvaluator(BaseEvaluator):
             encode_fn = model.encode_document
         else:
             encode_fn = model.encode
-        return encode_fn(
+
+        indices = None
+        is_sequence = (isinstance(sentences, Sequence) and not isinstance(sentences, str)) or (
+            isinstance(sentences, np.ndarray) and sentences.ndim == 1
+        )
+        if role is not None and is_sequence and all(isinstance(sentence, str) for sentence in sentences):
+            unique_sentences = list(dict.fromkeys(sentences))
+            if len(unique_sentences) < len(sentences):
+                sentence_indices = {sentence: index for index, sentence in enumerate(unique_sentences)}
+                indices = [sentence_indices[sentence] for sentence in sentences]
+                sentences = unique_sentences
+
+        embeddings = encode_fn(
             sentences,
             batch_size=self.batch_size,
             show_progress_bar=self.show_progress_bar,
@@ -238,6 +250,7 @@ class TripletEvaluator(BaseEvaluator):
             truncate_dim=self.truncate_dim,
             **kwargs,
         )
+        return embeddings[indices] if indices is not None else embeddings
 
     def _get_similarity_functions(self) -> dict:
         return {
