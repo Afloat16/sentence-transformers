@@ -625,15 +625,18 @@ def mine_hard_negatives(
         try:
             for idx, candidate_idx in tqdm(enumerate(indices), desc="Rescoring with CrossEncoder", total=len(indices)):
                 query = queries[idx]
-                candidate_passages = [corpus[_idx] for _idx in candidate_idx]
+                valid_candidates = candidate_idx != -1
+                candidate_passages = [corpus[_idx] for _idx in candidate_idx[valid_candidates].tolist()]
+                if not candidate_passages:
+                    continue
                 num_candidates = len(candidate_passages)
                 pred_scores = cross_encoder.predict(
                     list(zip([query] * num_candidates, candidate_passages)),
                     batch_size=batch_size,
                     convert_to_tensor=True,
                     pool=pool,
-                ).to(device)
-                scores[idx] = pred_scores
+                ).to(scores)
+                scores[idx, valid_candidates] = pred_scores
             positive_scores = cross_encoder.predict(
                 list(zip(all_queries, positives)),
                 batch_size=batch_size,
@@ -645,8 +648,7 @@ def mine_hard_negatives(
                 cross_encoder.stop_multi_process_pool(pool)
 
     # Both branches pad short result sets with index -1, which would otherwise resolve to the last
-    # corpus entry. Applied after the CrossEncoder rescoring, as that overwrites the score of every
-    # candidate.
+    # corpus entry. Keep these slots disqualified without sending them through the CrossEncoder.
     scores[indices == -1] = -float("inf")
 
     query_corpus_indices = torch.tensor(query_corpus_indices, device=device)

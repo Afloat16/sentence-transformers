@@ -233,6 +233,83 @@ def test_cross_encoder(
     assert "negative" in result.column_names
 
 
+@pytest.mark.parametrize("use_faiss", [False, True])
+def test_cross_encoder_does_not_rescore_padding(
+    word_embeddings_model: SentenceTransformer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, use_faiss: bool
+) -> None:
+    if use_faiss:
+        pytest.importorskip("faiss")
+
+    from tokenizers import Tokenizer
+    from tokenizers.models import WordLevel
+    from tokenizers.pre_tokenizers import Whitespace
+    from transformers import BertConfig, BertForSequenceClassification, PreTrainedTokenizerFast
+
+    # Local models exercise the normal encode/predict APIs without downloading weights.
+    vocab = {
+        word: idx
+        for idx, word in enumerate(
+            ["[PAD]", "[UNK]", "hello", "world", "sentence", "transformers", "embedding", "model", "text", "vector"]
+        )
+    }
+    tokenizer = Tokenizer(WordLevel(vocab, unk_token="[UNK]"))
+    tokenizer.pre_tokenizer = Whitespace()
+    model_path = tmp_path / "reranker"
+    PreTrainedTokenizerFast(
+        tokenizer_object=tokenizer, pad_token="[PAD]", unk_token="[UNK]", model_max_length=32
+    ).save_pretrained(model_path)
+    BertForSequenceClassification(
+        BertConfig(
+            vocab_size=len(vocab),
+            hidden_size=16,
+            intermediate_size=32,
+            num_hidden_layers=1,
+            num_attention_heads=2,
+            num_labels=1,
+        )
+    ).save_pretrained(model_path)
+    cross_encoder = CrossEncoder(str(model_path), device="cpu")
+    queries = ["hello world", "sentence transformers"]
+    corpus = ["hello text", "sentence vector", "model world", "hello embedding"]
+    dataset = Dataset.from_dict({"query": queries, "passage": corpus[:2]})
+    expected_scores = cross_encoder.predict(
+        [(query, passage) for query in queries for passage in corpus], batch_size=2
+    ).reshape(len(queries), len(corpus))
+
+    calls = []
+    predict = cross_encoder.predict
+
+    def record_predict(pairs, **kwargs):
+        calls.append(pairs)
+        return predict(pairs, **kwargs)
+
+    monkeypatch.setattr(cross_encoder, "predict", record_predict)
+    result = mine_hard_negatives(
+        dataset=dataset,
+        model=word_embeddings_model,
+        corpus=corpus,
+        cross_encoder=cross_encoder,
+        range_max=20,
+        num_negatives=1,
+        batch_size=2,
+        use_faiss=use_faiss,
+        output_scores=True,
+        verbose=False,
+    )
+
+    assert len(calls) == len(queries) + 1
+    for query, pairs in zip(queries, calls[:-1]):
+        assert len(pairs) == len(corpus)
+        assert set(pairs) == {(query, passage) for passage in corpus}
+    assert calls[-1] == list(zip(queries, corpus[:2]))
+    assert len(result) == len(queries)
+    for query_idx, row in enumerate(result):
+        expected_scores[query_idx, query_idx] = -float("inf")
+        expected_idx = int(expected_scores[query_idx].argmax())
+        assert row["negative"] == corpus[expected_idx]
+        assert row["scores"][1] == pytest.approx(float(expected_scores[query_idx, expected_idx]))
+
+
 def test_cross_encoder_detailed(
     dataset: Dataset, static_retrieval_mrl_en_v1_model: SentenceTransformer, reranker_bert_tiny_model: CrossEncoder
 ) -> None:
@@ -1340,14 +1417,14 @@ def test_multi_process_pool_cleanup(failure: str | None) -> None:
     model.similarity.side_effect = cos_sim
     model.similarity_pairwise.side_effect = pairwise_cos_sim
     cross_encoder = Mock(spec=CrossEncoder)
-    cross_encoder.predict.side_effect = [torch.tensor([0.9, 0.1, 0.1]), torch.tensor([0.9])]
+    cross_encoder.predict.side_effect = [torch.tensor([0.9, 0.1]), torch.tensor([0.9])]
     error = RuntimeError("simulated inference failure")
     if failure in ("encode_document", "encode_query"):
         getattr(model, failure).side_effect = error
     elif failure == "candidates":
         cross_encoder.predict.side_effect = error
     elif failure == "positives":
-        cross_encoder.predict.side_effect = [torch.tensor([0.9, 0.1, 0.1]), error]
+        cross_encoder.predict.side_effect = [torch.tensor([0.9, 0.1]), error]
 
     kwargs = dict(
         dataset=dataset,
