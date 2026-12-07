@@ -641,6 +641,51 @@ def loss_training_model() -> SentenceTransformer:
     return model
 
 
+@pytest.mark.parametrize("dataset_container", [dict, DatasetDict])
+def test_evaluate_explicit_dataset_mapping_selects_losses(loss_training_model, tmp_path, dataset_container):
+    model = loss_training_model
+    dataset = Dataset.from_dict({"sentence1": ["hello"], "sentence2": ["world"], "label": [0.5]})
+    losses = {
+        "squared": CosineSimilarityLoss(model),
+        "absolute": CosineSimilarityLoss(model, loss_fct=torch.nn.L1Loss()),
+    }
+    trainer = SentenceTransformerTrainer(
+        model=model,
+        loss=losses,
+        args=SentenceTransformerTrainingArguments(
+            output_dir=str(tmp_path), use_cpu=True, report_to=[], disable_tqdm=True
+        ),
+    )
+
+    metrics = trainer.evaluate(eval_dataset=dataset_container({name: dataset for name in losses}))
+
+    embeddings = model.encode(["hello", "world"], convert_to_tensor=True, show_progress_bar=False)
+    error = (torch.nn.functional.cosine_similarity(embeddings[:1], embeddings[1:]) - 0.5).abs().item()
+    assert metrics["eval_squared_loss"] == pytest.approx(error**2)
+    assert metrics["eval_absolute_loss"] == pytest.approx(error)
+
+
+@pytest.mark.parametrize("dataset_container", [dict, DatasetDict])
+def test_evaluate_explicit_dataset_mapping_applies_prompts(loss_training_model, tmp_path, dataset_container):
+    model = loss_training_model
+    dataset = Dataset.from_dict({"sentence1": ["hello"], "sentence2": ["world"], "label": [0.5]})
+    prompts = {"first": "hello ", "second": "world "}
+    trainer = SentenceTransformerTrainer(
+        model=model,
+        loss=CosineSimilarityLoss(model),
+        args=SentenceTransformerTrainingArguments(
+            output_dir=str(tmp_path), use_cpu=True, report_to=[], disable_tqdm=True, prompts=prompts
+        ),
+    )
+
+    metrics = trainer.evaluate(eval_dataset=dataset_container({name: dataset for name in prompts}))
+
+    for name, prompt in prompts.items():
+        embeddings = model.encode(["hello", "world"], prompt=prompt, convert_to_tensor=True, show_progress_bar=False)
+        error = torch.nn.functional.cosine_similarity(embeddings[:1], embeddings[1:]) - 0.5
+        assert metrics[f"eval_{name}_loss"] == pytest.approx(error.square().item())
+
+
 def test_embedding_distillation_with_tensor_formatted_labels(loss_training_model, tmp_path):
     model = loss_training_model
     texts = ["hello", "world", "hello world", "world hello"]
