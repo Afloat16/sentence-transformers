@@ -13,6 +13,34 @@ from sentence_transformers.sentence_transformer.modules import StaticEmbedding
 from sentence_transformers.util import all_gather_with_grad, batch_to_device, get_rank
 
 
+class _GISTCosineSimilarity(nn.CosineSimilarity):
+    def forward(self, x1: Tensor, x2: Tensor) -> Tensor:
+        if (
+            self.dim != -1
+            or self.eps != 1e-8
+            or x1.dtype not in (torch.float32, torch.float64)
+            or x2.dtype not in (torch.float32, torch.float64)
+            or x1.ndim != 3
+            or x2.ndim != 3
+            or x1.size(1) != 1
+            or x2.size(0) != 1
+            or x1.size(-1) != x2.size(-1)
+        ):
+            return super().forward(x1, x2)
+
+        # Normalize before broadcasting so autograd saves one normalized vector
+        # per embedding, rather than one copy for every pair in the matrix.
+        norm1 = torch.linalg.vector_norm(x1, dim=-1, keepdim=True).clone()
+        norm2 = torch.linalg.vector_norm(x2, dim=-1, keepdim=True).clone()
+        # Match CosineSimilarity's gradient through norms smaller than eps.
+        with torch.no_grad():
+            norm1.clamp_min_(self.eps)
+            norm2.clamp_min_(self.eps)
+        # Keep the elementwise reduction used by CosineSimilarity: small changes
+        # from a matrix multiplication could change the guide's filtering masks.
+        return ((x1 / norm1) * (x2 / norm2)).sum(dim=-1)
+
+
 class GISTEmbedLoss(nn.Module):
     def __init__(
         self,
@@ -106,7 +134,7 @@ class GISTEmbedLoss(nn.Module):
         self.model = model
         self.guide = guide
         self.temperature = temperature
-        self.similarity_fct = nn.CosineSimilarity(dim=-1)
+        self.similarity_fct = _GISTCosineSimilarity(dim=-1)
         if not hasattr(model, "tokenizer") or not hasattr(guide, "tokenizer"):
             raise ValueError("Both the training model and the guiding model must have a tokenizer attribute.")
         if not isinstance(model.tokenizer, PreTrainedTokenizerBase) or not isinstance(
