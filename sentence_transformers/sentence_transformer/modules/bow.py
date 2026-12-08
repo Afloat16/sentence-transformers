@@ -73,18 +73,21 @@ class BoW(InputModule):
     def get_sentence_features(
         self, tokenized_texts: list[list[int]], pad_seq_length: int = 0
     ) -> dict[Literal["sentence_embedding"], torch.Tensor]:
-        vectors = []
-
-        for tokens in tokenized_texts:
-            vector = torch.zeros(self.get_embedding_dimension(), dtype=torch.float32)
-            for token in tokens:
-                if self.cumulative_term_frequency:
-                    vector[token] += self.weights[token]
-                else:
-                    vector[token] = self.weights[token]
-            vectors.append(vector)
-
-        return {"sentence_embedding": torch.stack(vectors)}
+        dimension = self.get_embedding_dimension()
+        vectors = torch.stack([torch.zeros(dimension, dtype=torch.float32) for _ in tokenized_texts])
+        indices = torch.tensor(
+            [row * dimension + token for row, tokens in enumerate(tokenized_texts) for token in tokens],
+            dtype=torch.long,
+        )
+        weights = torch.tensor(
+            [self.weights[token] for tokens in tokenized_texts for token in tokens], dtype=torch.float32
+        )
+        flat_vectors = vectors.view(-1)
+        if self.cumulative_term_frequency:
+            flat_vectors.index_add_(0, indices, weights)
+        else:
+            flat_vectors[indices] = weights
+        return {"sentence_embedding": vectors}
 
     def save(self, output_path: str, *args, safe_serialization: bool = True, **kwargs) -> None:
         self.save_config(output_path)
