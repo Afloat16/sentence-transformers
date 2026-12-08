@@ -558,6 +558,7 @@ def mine_hard_negatives(
             indices_list.append(indices)
         scores = torch.from_numpy(np.concatenate(scores_list, axis=0)).to(device)
         indices = torch.from_numpy(np.concatenate(indices_list, axis=0)).to(device)
+        del query_chunk
 
     else:
         scores_list = []
@@ -575,11 +576,15 @@ def mine_hard_negatives(
             indices_list.append(chunk_indices)
         scores = torch.cat(scores_list, dim=0)
         indices = torch.cat(indices_list, dim=0)
+        del chunk_scores, chunk_indices
 
         missing = candidate_count - scores.size(1)
         if missing > 0:
             scores = torch.cat([scores, scores.new_full((scores.size(0), missing), -float("inf"))], dim=1)
             indices = torch.cat([indices, indices.new_full((indices.size(0), missing), -1)], dim=1)
+
+    # The concatenated results own their storage; release the per-chunk copies before filtering.
+    del scores_list, indices_list
 
     # As we may have duplicated queries (i.e., a single query with multiple positives),
     # We keep track, for each unique query, of where their positives are in the list of positives (positive_indices).
@@ -661,6 +666,7 @@ def mine_hard_negatives(
         key_pos = torch.searchsorted(positive_keys, candidate_keys).clamp(max=len(positive_keys) - 1)
         positive_mask = positive_keys[key_pos] == candidate_keys
         scores[positive_mask] = -float("inf")
+        del positive_keys, candidate_keys, key_pos, positive_mask
 
     num_candidates = scores.numel()
 
@@ -678,25 +684,27 @@ def mine_hard_negatives(
             positive_score_idx += n_positives[q_idx]
 
         if absolute_margin is not None:
-            removed_indices = scores + absolute_margin > max_positive_scores.repeat(scores.size(1), 1).T
+            removed_indices = scores + absolute_margin > max_positive_scores.unsqueeze(1)
             scores[removed_indices] = -float("inf")
 
             num_skipped = removed_indices.sum().item()
             if num_skipped:
                 log_counters["absolute_margin"] = {"skipped": num_skipped, "ratio": num_skipped / num_candidates}
                 num_candidates -= num_skipped
+            del removed_indices
 
         if relative_margin is not None:
             # Subtract |positive| * margin rather than multiplying by (1 - margin): the latter is
             # sign-dependent and raises the threshold for negative positive scores (#3819).
             relative_threshold = max_positive_scores - max_positive_scores.abs() * relative_margin
-            removed_indices = scores > relative_threshold.repeat(scores.size(1), 1).T
+            removed_indices = scores > relative_threshold.unsqueeze(1)
             scores[removed_indices] = -float("inf")
 
             num_skipped = removed_indices.sum().item()
             if num_skipped:
                 log_counters["relative_margin"] = {"skipped": num_skipped, "ratio": num_skipped / num_candidates}
                 num_candidates -= num_skipped
+            del removed_indices
 
     # Remove based on max_score
     if max_score is not None:
@@ -709,6 +717,7 @@ def mine_hard_negatives(
                 "skipped": num_skipped,
                 "ratio": num_skipped / num_candidates,
             }
+        del removed_indices
 
     # Remove based on min_score
     if min_score is not None:
@@ -721,6 +730,7 @@ def mine_hard_negatives(
                 "skipped": num_skipped,
                 "ratio": num_skipped / num_candidates,
             }
+        del removed_indices
 
     # Grab the top negative candidates and remove the first range_min candidates
     negative_scores, local_indices = torch.topk(scores, k=range_max, dim=1)
@@ -764,7 +774,7 @@ def mine_hard_negatives(
         negative_scores = negative_scores[indices_to_keep]
 
         # Positive scores aligned per (anchor, positive, negative) triplet
-        positive_triplet_scores = positive_scores.repeat(num_negatives, 1).T[indices_to_keep]
+        positive_triplet_scores = positive_scores.unsqueeze(1).expand(-1, num_negatives)[indices_to_keep]
 
         dataset_data = {
             anchor_column_name: [],
@@ -822,7 +832,7 @@ def mine_hard_negatives(
         negative_scores = negative_scores.repeat_interleave(positives_per_row, dim=0)
         indices_to_keep = negative_scores != -float("inf")
         negative_scores = negative_scores[indices_to_keep]
-        difference_scores = positive_scores.repeat(num_negatives, 1).T[indices_to_keep] - negative_scores
+        difference_scores = positive_scores.unsqueeze(1).expand(-1, num_negatives)[indices_to_keep] - negative_scores
         maximum_possible_samples = n_queries * num_negatives + len(dataset)
 
     elif output_format == "n-tuple":
@@ -850,7 +860,9 @@ def mine_hard_negatives(
                 [positive_scores[indices_to_keep].unsqueeze(-1), negative_scores], dim=1
             ).tolist()
         negative_scores = negative_scores.flatten()
-        difference_scores = positive_scores.repeat(num_negatives, 1).T[indices_to_keep].flatten() - negative_scores
+        difference_scores = (
+            positive_scores.unsqueeze(1).expand(-1, num_negatives)[indices_to_keep].flatten() - negative_scores
+        )
         maximum_possible_samples = indices_to_keep.size(0)
 
     elif output_format == "labeled-list":
@@ -879,7 +891,7 @@ def mine_hard_negatives(
             dataset_data["labels"] = [[1] + [0] * sum(keep_row) for keep_row in indices_to_keep if keep_row.any()]
 
         negative_scores = negative_scores[indices_to_keep]
-        difference_scores = positive_scores.repeat(num_negatives, 1).T[indices_to_keep] - negative_scores
+        difference_scores = positive_scores.unsqueeze(1).expand(-1, num_negatives)[indices_to_keep] - negative_scores
         maximum_possible_samples = indices_to_keep.size(0)
 
     output_dataset = Dataset.from_dict(dataset_data)
