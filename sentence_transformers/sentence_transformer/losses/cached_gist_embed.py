@@ -21,6 +21,8 @@ from sentence_transformers.base.losses.gradcache import (
 from sentence_transformers.sentence_transformer.model import SentenceTransformer
 from sentence_transformers.util import all_gather_with_grad, batch_to_device, get_rank
 
+from .gist_embed import _cosine_similarity_matrix
+
 
 class CachedGISTEmbedLoss(nn.Module):
     # Back-propagates from a hook on the returned loss (see `gradcache.uses_gradient_cache`).
@@ -180,7 +182,7 @@ class CachedGISTEmbedLoss(nn.Module):
                 parameter.requires_grad_(False)
 
     def sim_matrix(self, embed1: Tensor, embed2: Tensor) -> Tensor:
-        return self.similarity_fct(embed1.unsqueeze(1), embed2.unsqueeze(0))
+        return _cosine_similarity_matrix(embed1, embed2, self.similarity_fct)
 
     def embed_minibatch(
         self,

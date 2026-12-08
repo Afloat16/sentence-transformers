@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from copy import deepcopy
 
 import pytest
 import torch
@@ -201,3 +202,169 @@ def test_self_pairs_are_excluded_when_guide_scores_tie(loss_class, stsb_bert_tin
     loss.backward()
 
     assert loss.item() == 0.0
+
+
+@pytest.mark.parametrize("loss_class", [GISTEmbedLoss, CachedGISTEmbedLoss])
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+@pytest.mark.parametrize("scale", [1.0, 1e-10, 0.0])
+def test_gist_similarity_matches_broadcast_cosine(loss_class, dtype, scale) -> None:
+    loss_fn = _make_loss(margin=0.0)
+    generator = torch.Generator().manual_seed(42)
+    # Different row counts also cover local anchors against gathered candidates.
+    anchors = (torch.randn(16, 5, generator=generator, dtype=dtype).T * scale).requires_grad_()
+    candidates = (torch.randn(16, 7, generator=generator, dtype=dtype).T * scale).requires_grad_()
+    weights = torch.randn(5, 7, generator=generator, dtype=dtype)
+
+    expected = loss_fn.similarity_fct(anchors.unsqueeze(1), candidates.unsqueeze(0))
+    actual = loss_class.sim_matrix(loss_fn, anchors, candidates)
+    expected_gradients = torch.autograd.grad((expected * weights).sum(), (anchors, candidates), retain_graph=True)
+    actual_gradients = torch.autograd.grad((actual * weights).sum(), (anchors, candidates))
+
+    torch.testing.assert_close(actual, expected)
+    for actual_gradient, expected_gradient in zip(actual_gradients, expected_gradients):
+        torch.testing.assert_close(actual_gradient, expected_gradient, rtol=2e-5, atol=1e-7)
+
+
+@pytest.mark.parametrize("loss_class", [GISTEmbedLoss, CachedGISTEmbedLoss])
+@pytest.mark.parametrize("dtype", [torch.float32, torch.bfloat16])
+def test_gist_similarity_preserves_autocast_precision(loss_class, dtype) -> None:
+    loss_fn = _make_loss(margin=0.0)
+    generator = torch.Generator().manual_seed(42)
+    anchors = torch.randn(5, 128, generator=generator, dtype=dtype, requires_grad=True)
+    candidates = torch.randn(7, 128, generator=generator, dtype=dtype, requires_grad=True)
+    with torch.autocast("cpu", dtype=torch.bfloat16):
+        expected = loss_fn.similarity_fct(anchors.unsqueeze(1), candidates.unsqueeze(0))
+        actual = loss_class.sim_matrix(loss_fn, anchors, candidates)
+
+    assert actual.dtype == expected.dtype
+    torch.testing.assert_close(
+        actual,
+        expected,
+        atol=1e-3 if dtype == torch.bfloat16 else 1e-7,
+        rtol=1.6e-2 if dtype == torch.bfloat16 else 1e-5,
+    )
+
+
+@pytest.mark.parametrize("loss_class", [GISTEmbedLoss, CachedGISTEmbedLoss])
+@pytest.mark.parametrize("requires_grad", [False, True])
+def test_gist_guide_similarity_is_unchanged(loss_class, requires_grad) -> None:
+    loss_fn = _make_loss(margin=0.0)
+    generator = torch.Generator().manual_seed(42)
+    anchors = torch.randn(5, 128, generator=generator, requires_grad=requires_grad)
+    candidates = torch.randn(7, 128, generator=generator, requires_grad=requires_grad)
+    with torch.no_grad():
+        expected = loss_fn.similarity_fct(anchors.unsqueeze(1), candidates.unsqueeze(0))
+        actual = loss_class.sim_matrix(loss_fn, anchors, candidates)
+    torch.testing.assert_close(actual, expected, rtol=0, atol=0)
+    if not requires_grad:
+        torch.testing.assert_close(loss_class.sim_matrix(loss_fn, anchors, candidates), expected, rtol=0, atol=0)
+
+
+@pytest.mark.parametrize("loss_class", [GISTEmbedLoss, CachedGISTEmbedLoss])
+def test_gist_similarity_keeps_custom_cosine(loss_class) -> None:
+    class ShiftedCosine(torch.nn.CosineSimilarity):
+        def forward(self, first, second):
+            return super().forward(first, second) + 1
+
+    loss_fn = _make_loss(margin=0.0)
+    loss_fn.similarity_fct = ShiftedCosine(dim=-1, eps=1e-3)
+    anchors, candidates = (feature["sentence_embedding"] for feature in _features(3))
+    expected = loss_fn.similarity_fct(anchors.unsqueeze(1), candidates.unsqueeze(0))
+    torch.testing.assert_close(loss_class.sim_matrix(loss_fn, anchors, candidates), expected)
+
+
+@pytest.mark.parametrize("loss_class", [GISTEmbedLoss, CachedGISTEmbedLoss])
+@pytest.mark.parametrize("eps", [1e-8, 1e-3])
+def test_gist_similarity_preserves_mixed_dtype_and_epsilon(loss_class, eps) -> None:
+    loss_fn = _make_loss(margin=0.0)
+    loss_fn.similarity_fct = torch.nn.CosineSimilarity(dim=-1, eps=eps)
+    generator = torch.Generator().manual_seed(42)
+    anchors = (torch.randn(5, 16, generator=generator, dtype=torch.float32) * 1e-4).requires_grad_()
+    candidates = (torch.randn(7, 16, generator=generator, dtype=torch.float64) * 1e-4).requires_grad_()
+    expected = loss_fn.similarity_fct(anchors.unsqueeze(1), candidates.unsqueeze(0))
+    actual = loss_class.sim_matrix(loss_fn, anchors, candidates)
+    assert actual.dtype == expected.dtype == torch.float64
+    torch.testing.assert_close(actual, expected)
+    expected_gradients = torch.autograd.grad(expected.sum(), (anchors, candidates), retain_graph=True)
+    actual_gradients = torch.autograd.grad(actual.sum(), (anchors, candidates))
+    for actual_gradient, expected_gradient in zip(actual_gradients, expected_gradients):
+        torch.testing.assert_close(actual_gradient, expected_gradient, rtol=2e-5, atol=1e-7)
+
+
+@pytest.mark.parametrize("loss_class", [GISTEmbedLoss, CachedGISTEmbedLoss])
+def test_gist_similarity_backward_storage(loss_class) -> None:
+    loss_fn = _make_loss(margin=0.0)
+    anchors = torch.randn(32, 128, requires_grad=True)
+    candidates = torch.randn(64, 128, requires_grad=True)
+    saved_storage = {}
+
+    def pack(tensor):
+        storage = tensor.untyped_storage()
+        saved_storage[storage.data_ptr()] = storage.nbytes()
+        return tensor.detach()
+
+    with torch.autograd.graph.saved_tensors_hooks(pack, lambda tensor: tensor):
+        scores = loss_class.sim_matrix(loss_fn, anchors, candidates)
+    scores.sum().backward()
+
+    # Scoring should retain row embeddings, not a copy per anchor/candidate pair.
+    embedding_bytes = (anchors.numel() + candidates.numel()) * anchors.element_size()
+    assert sum(saved_storage.values()) < 5 * embedding_bytes
+
+
+@pytest.mark.parametrize("loss_class", [GISTEmbedLoss, CachedGISTEmbedLoss])
+def test_gist_matrix_scoring_matches_broadcast_training(loss_class, stsb_bert_tiny_model, tmp_path) -> None:
+    from datasets import Dataset
+
+    from sentence_transformers import SentenceTransformerTrainer, SentenceTransformerTrainingArguments
+    from tests.sentence_transformer.losses.utils import disable_dropout
+
+    model = stsb_bert_tiny_model.to("cpu")
+    disable_dropout(model)
+    dataset = Dataset.from_dict(
+        {
+            "anchor": ["What are pandas?", "What is the capital of France?", "How do birds fly?", "Why does it rain?"],
+            "positive": [
+                "Pandas are a kind of bear.",
+                "Paris is the capital of France.",
+                "Birds use wings.",
+                "Clouds release water.",
+            ],
+        }
+    )
+    results = []
+    for use_broadcast in (True, False):
+        student, guide = deepcopy(model), deepcopy(model)
+        loss = loss_class(student, guide=guide)
+        if use_broadcast:
+            loss.sim_matrix = lambda first, second: loss.similarity_fct(first.unsqueeze(1), second.unsqueeze(0))
+        trainer = SentenceTransformerTrainer(
+            model=student,
+            loss=loss,
+            train_dataset=dataset,
+            args=SentenceTransformerTrainingArguments(
+                output_dir=str(tmp_path / str(use_broadcast)),
+                use_cpu=True,
+                max_steps=2,
+                per_device_train_batch_size=4,
+                optim="sgd",
+                learning_rate=1e-3,
+                save_strategy="no",
+                logging_strategy="no",
+                report_to=[],
+                disable_tqdm=True,
+            ),
+        )
+        result = trainer.train()
+        assert result.global_step == 2
+        results.append(
+            (
+                result.training_loss,
+                {name: parameter.detach().clone() for name, parameter in student.named_parameters()},
+            )
+        )
+
+    assert results[0][0] == pytest.approx(results[1][0], rel=1e-4, abs=1e-5)
+    assert any(not torch.equal(parameter, results[0][1][name]) for name, parameter in model.named_parameters())
+    for name, parameter in results[0][1].items():
+        torch.testing.assert_close(parameter, results[1][1][name], rtol=1e-5, atol=1e-6, msg=name)

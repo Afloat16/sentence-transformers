@@ -13,6 +13,34 @@ from sentence_transformers.sentence_transformer.modules import StaticEmbedding
 from sentence_transformers.util import all_gather_with_grad, batch_to_device, get_rank
 
 
+def _cosine_similarity_matrix(embed1: Tensor, embed2: Tensor, similarity_fct: nn.Module) -> Tensor:
+    if (
+        type(similarity_fct) is not nn.CosineSimilarity
+        or similarity_fct.dim not in (-1, 2)
+        or not torch.is_grad_enabled()
+        or not (embed1.requires_grad or embed2.requires_grad)
+    ):
+        # Keep guide scores bitwise unchanged: rounding near a tie can change which
+        # negatives are masked. Only student scoring needs to retain backward storage.
+        return similarity_fct(embed1.unsqueeze(1), embed2.unsqueeze(0))
+
+    # Normalize each embedding once instead of broadcasting both inputs to [N, M, D].
+    # Match CosineSimilarity's type promotion, epsilon, and gradient through clamped norms.
+    norm1 = embed1.norm(p=2, dim=-1, keepdim=True).clone()
+    norm2 = embed2.norm(p=2, dim=-1, keepdim=True).clone()
+    with torch.no_grad():
+        norm1.clamp_(min=similarity_fct.eps)
+        norm2.clamp_(min=similarity_fct.eps)
+    embed1, embed2 = embed1 / norm1, embed2 / norm2
+    dtype = torch.promote_types(embed1.dtype, embed2.dtype)
+    embed1, embed2 = embed1.to(dtype), embed2.to(dtype)
+
+    # Avoid an additional autocast downcast of the student logits. The normalized
+    # inputs already follow CosineSimilarity's precision.
+    with torch.autocast(device_type=embed1.device.type, enabled=False):
+        return embed1 @ embed2.T
+
+
 class GISTEmbedLoss(nn.Module):
     def __init__(
         self,
@@ -142,7 +170,7 @@ class GISTEmbedLoss(nn.Module):
                 parameter.requires_grad_(False)
 
     def sim_matrix(self, embed1: Tensor, embed2: Tensor) -> Tensor:
-        return self.similarity_fct(embed1.unsqueeze(1), embed2.unsqueeze(0))
+        return _cosine_similarity_matrix(embed1, embed2, self.similarity_fct)
 
     def forward(self, sentence_features: Iterable[dict[str, Tensor]], labels: Tensor) -> Tensor:
         sentence_features = list(sentence_features)
