@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import warnings
+from copy import deepcopy
 
 import pytest
 import torch
@@ -118,3 +119,42 @@ def test_online_contrastive_keeps_single_hard_pairs(distances, labels, expected,
     torch.testing.assert_close(value, torch.tensor(expected, dtype=torch.float64))
     gradient = torch.autograd.grad(value, embeddings)[0].flatten()
     torch.testing.assert_close(gradient, torch.tensor(expected_gradient, dtype=torch.float64))
+
+
+@pytest.mark.parametrize("size_average", [False, True])
+def test_contrastive_trainer_accepts_boolean_labels(word_embeddings_model, tmp_path, size_average):
+    Dataset = pytest.importorskip("datasets").Dataset
+    pytest.importorskip("accelerate")
+    from sentence_transformers import SentenceTransformerTrainer, SentenceTransformerTrainingArguments
+
+    losses, weights = [], []
+    for labels in ([1, 0], [True, False]):
+        model = deepcopy(word_embeddings_model)
+        model[0].emb_layer.weight.requires_grad_(True)
+        original_weights = model[0].emb_layer.weight.detach().clone()
+        trainer = SentenceTransformerTrainer(
+            model=model,
+            loss=ContrastiveLoss(model, size_average=size_average),
+            train_dataset=Dataset.from_dict(
+                {"sentence1": ["hello", "world"], "sentence2": ["sentence", "embedding"], "label": labels}
+            ),
+            args=SentenceTransformerTrainingArguments(
+                output_dir=str(tmp_path),
+                use_cpu=True,
+                max_steps=1,
+                per_device_train_batch_size=2,
+                learning_rate=1e-3,
+                save_strategy="no",
+                logging_strategy="no",
+                report_to=[],
+                disable_tqdm=True,
+            ),
+        )
+        result = trainer.train()
+        assert result.global_step == 1
+        assert not torch.equal(original_weights, model[0].emb_layer.weight)
+        losses.append(result.training_loss)
+        weights.append(model[0].emb_layer.weight.detach().clone())
+
+    assert losses[0] == losses[1]
+    torch.testing.assert_close(weights[0], weights[1], rtol=0, atol=0)
