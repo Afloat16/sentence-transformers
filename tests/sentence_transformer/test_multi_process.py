@@ -46,6 +46,69 @@ def test_encode_rejects_concurrent_calls_to_the_same_pool() -> None:
     np.testing.assert_array_equal(result, [[2.0]])
 
 
+@pytest.mark.parametrize("received_chunks", [0, 1])
+def test_encode_rejects_pool_with_results_left_after_interrupt(received_chunks: int) -> None:
+    model = SentenceTransformer(modules=[torch.nn.Identity()], device="cpu")
+
+    class InterruptedResults(queue.Queue):
+        def get(self, *args, **kwargs):
+            nonlocal received_chunks
+            if received_chunks == 0:
+                received_chunks = -1
+                raise KeyboardInterrupt
+            received_chunks -= 1
+            return super().get(*args, **kwargs)
+
+    pool = {"input": queue.Queue(), "output": InterruptedResults(), "processes": [None]}
+    # Results may arrive out of order, while the next call's chunk IDs restart at zero.
+    pool["output"].put([1, torch.tensor([[1.0]])])
+    pool["output"].put([0, torch.tensor([[2.0]])])
+    with pytest.raises(KeyboardInterrupt):
+        model.encode(["first", "second"], pool=pool, chunk_size=1)
+
+    # A dictionary alias and a different model must not bypass the invalidated pool.
+    other_model = SentenceTransformer(modules=[torch.nn.Identity()], device="cpu")
+    with pytest.raises(RuntimeError, match="Stop the pool and start a new one"):
+        other_model.encode(["third"], pool=pool.copy(), chunk_size=1)
+    assert pool["input"].qsize() == 2
+
+    fresh_pool = {"input": queue.Queue(), "output": queue.Queue(), "processes": [None]}
+    fresh_pool["output"].put([0, torch.tensor([[3.0]])])
+    np.testing.assert_array_equal(other_model.encode(["third"], pool=fresh_pool), [[3.0]])
+
+
+def test_encode_rejects_pool_after_interrupted_submission() -> None:
+    model = SentenceTransformer(modules=[torch.nn.Identity()], device="cpu")
+
+    class InterruptedInputs(queue.Queue):
+        interrupted = False
+
+        def put(self, item, *args, **kwargs):
+            if self.qsize() == 1 and not self.interrupted:
+                self.interrupted = True
+                raise KeyboardInterrupt
+            return super().put(item, *args, **kwargs)
+
+    pool = {"input": InterruptedInputs(), "output": queue.Queue(), "processes": [None]}
+    pool["output"].put([0, torch.tensor([[1.0]])])
+    with pytest.raises(KeyboardInterrupt):
+        model.encode(["first", "second"], pool=pool, chunk_size=1)
+    with pytest.raises(RuntimeError, match="Stop the pool and start a new one"):
+        model.encode(["third"], pool=pool, chunk_size=1)
+    assert pool["input"].qsize() == 1
+
+
+def test_encode_can_reuse_pool_after_invalid_chunk_size() -> None:
+    model = SentenceTransformer(modules=[torch.nn.Identity()], device="cpu")
+    pool = {"input": queue.Queue(), "output": queue.Queue(), "processes": [None]}
+    with pytest.raises(TypeError, match="interpreted as an integer"):
+        model.encode(["text"], pool=pool, chunk_size=1.5)
+    assert pool["input"].empty()
+
+    pool["output"].put([0, torch.tensor([[1.0]])])
+    np.testing.assert_array_equal(model.encode(["text"], pool=pool, chunk_size=1), [[1.0]])
+
+
 @pytest.mark.parametrize("failed_worker", [0, 1])
 @pytest.mark.parametrize("failure_stage", ["create", "start"])
 @pytest.mark.parametrize("error_type", [RuntimeError, KeyboardInterrupt])
