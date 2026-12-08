@@ -6,7 +6,10 @@ import torch
 from sentence_transformers.sentence_transformer.losses.batch_hard_soft_margin_triplet import (
     BatchHardSoftMarginTripletLoss,
 )
-from sentence_transformers.sentence_transformer.losses.batch_hard_triplet import BatchHardTripletLossDistanceFunction
+from sentence_transformers.sentence_transformer.losses.batch_hard_triplet import (
+    BatchHardTripletLoss,
+    BatchHardTripletLossDistanceFunction,
+)
 from sentence_transformers.sentence_transformer.losses.batch_semi_hard_triplet import BatchSemiHardTripletLoss
 from sentence_transformers.sentence_transformer.losses.triplet import TripletDistanceMetric, TripletLoss
 
@@ -157,3 +160,87 @@ def test_batch_hard_soft_margin_finite_loss_and_gradients(dummy_model, separatio
     assert torch.isfinite(embeddings.grad).all()
     torch.testing.assert_close(loss, reference_loss.to(embeddings.dtype))
     torch.testing.assert_close(embeddings.grad, reference_embeddings.grad.to(embeddings.dtype))
+
+
+def _hard_triplet_reference(embeddings, labels, loss_fn):
+    """Enumerate valid pairs so an invalid pair cannot win a distance tie."""
+    distances = loss_fn.distance_metric(embeddings)
+    # Production mining promotes distances through its float32 masks.
+    distances = distances.to(torch.promote_types(distances.dtype, torch.float32))
+    terms = []
+    for anchor in range(len(labels)):
+        positives = [i for i in range(len(labels)) if i != anchor and labels[i] == labels[anchor]]
+        negatives = [i for i in range(len(labels)) if labels[i] != labels[anchor]]
+        positive = distances[anchor, positives].max(dim=0).values if positives else distances.new_zeros(())
+        if negatives:
+            negative = distances[anchor, negatives].min(dim=0).values
+        else:
+            # Preserve the existing finite-penalty fallback for single-label batches.
+            negative = (distances[anchor] + distances[anchor].max(dim=0).values).min(dim=0).values
+        difference = positive - negative
+        if isinstance(loss_fn, BatchHardSoftMarginTripletLoss):
+            terms.append(torch.nn.functional.softplus(difference))
+        else:
+            terms.append((difference + loss_fn.triplet_margin).clamp(min=0))
+    return torch.stack(terms).mean()
+
+
+@pytest.mark.parametrize("loss_class", [BatchHardTripletLoss, BatchHardSoftMarginTripletLoss])
+@pytest.mark.parametrize(
+    "distance_metric",
+    [BatchHardTripletLossDistanceFunction.euclidean_distance, BatchHardTripletLossDistanceFunction.cosine_distance],
+    ids=["euclidean", "cosine"],
+)
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+@pytest.mark.parametrize("case", ["ties", "shuffled_ties", "zero", "one_negative", "random", "no_negatives"])
+def test_batch_hard_triplet_valid_negative_gradients(dummy_model, loss_class, distance_metric, dtype, case):
+    embeddings = torch.eye(4, dtype=dtype)
+    labels = torch.tensor([0, 0, 1, 1])
+    if case == "shuffled_ties":
+        indices = torch.tensor([2, 0, 3, 1])
+        embeddings, labels = embeddings[indices], labels[indices]
+    elif case == "zero":
+        embeddings.zero_()
+    elif case == "one_negative":
+        embeddings, labels = embeddings[:3], labels[:3]
+    elif case in ("random", "no_negatives"):
+        embeddings = torch.randn(4, 5, generator=torch.Generator().manual_seed(42), dtype=dtype)
+        if case == "no_negatives":
+            labels.zero_()
+
+    actual_embeddings = embeddings.clone().requires_grad_()
+    reference_embeddings = embeddings.clone().requires_grad_()
+    loss_fn = loss_class(dummy_model, distance_metric=distance_metric)
+    actual = loss_fn.compute_loss_from_embeddings([actual_embeddings], labels)
+    reference = _hard_triplet_reference(reference_embeddings, labels, loss_fn)
+    actual.backward()
+    reference.backward()
+
+    torch.testing.assert_close(actual, reference)
+    torch.testing.assert_close(actual_embeddings.grad, reference_embeddings.grad)
+
+
+@pytest.mark.parametrize("loss_class", [BatchHardTripletLoss, BatchHardSoftMarginTripletLoss])
+@pytest.mark.parametrize(
+    "distance_metric",
+    [BatchHardTripletLossDistanceFunction.euclidean_distance, BatchHardTripletLossDistanceFunction.cosine_distance],
+    ids=["euclidean", "cosine"],
+)
+@pytest.mark.parametrize(
+    "dtype,scale", [(torch.float16, 1024.0), (torch.float16, 1e-4), (torch.bfloat16, 1e16), (torch.bfloat16, 1e-12)]
+)
+def test_batch_hard_triplet_low_precision_tied_gradients(dummy_model, loss_class, distance_metric, dtype, scale):
+    embeddings = torch.eye(4, dtype=dtype) * scale
+    actual_embeddings = embeddings.clone().requires_grad_()
+    reference_embeddings = embeddings.clone().requires_grad_()
+    labels = torch.tensor([0, 0, 1, 1])
+    loss_fn = loss_class(dummy_model, distance_metric=distance_metric)
+    actual = loss_fn.compute_loss_from_embeddings([actual_embeddings], labels)
+    reference = _hard_triplet_reference(reference_embeddings, labels, loss_fn)
+    actual.backward()
+    reference.backward()
+
+    assert torch.isfinite(actual)
+    assert torch.isfinite(actual_embeddings.grad).all()
+    torch.testing.assert_close(actual, reference)
+    torch.testing.assert_close(actual_embeddings.grad, reference_embeddings.grad)

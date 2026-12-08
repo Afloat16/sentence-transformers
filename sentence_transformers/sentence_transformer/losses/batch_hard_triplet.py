@@ -209,6 +209,12 @@ class BatchHardTripletLoss(nn.Module):
         max_anchor_negative_dist, _ = pairwise_dist.max(1, keepdim=True)
         anchor_negative_dist = pairwise_dist + max_anchor_negative_dist * (1.0 - mask_anchor_negative)
 
+        # A finite penalty can tie a valid negative, selecting an invalid pair and its gradient.
+        # Exclude invalid pairs when negatives exist; retain the single-label batch fallback.
+        anchor_negative_dist.masked_fill_(
+            (mask_anchor_negative == 0) & mask_anchor_negative.any(dim=1, keepdim=True), float("inf")
+        )
+
         # shape (batch_size,)
         hardest_negative_dist, _ = anchor_negative_dist.min(1, keepdim=True)
 
