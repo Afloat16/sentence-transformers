@@ -182,6 +182,58 @@ def test_ranknet_top_k_keeps_pairs_with_a_document_in_top_k():
     torch.testing.assert_close(model.scores.grad, scores.grad.float())
 
 
+@pytest.mark.parametrize("weight_shape", [(), (2, 4, 1), (1, 1, 4), (2, 4, 4), None])
+@pytest.mark.parametrize("k", [None, 2])
+@pytest.mark.parametrize("tied_labels", [False, True])
+def test_ranking_loss_custom_weight_broadcasting(weight_shape, k, tied_labels):
+    """Selecting ordered pairs must preserve scalar/broadcast weights and their gradients."""
+
+    class Weighting(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            if weight_shape is not None:
+                values = torch.arange(math.prod(weight_shape), dtype=torch.float32).reshape(weight_shape)
+                self.weight = torch.nn.Parameter(0.5 + values / 10)
+
+        def forward(self, gain, discount, true_sorted):
+            return self.weight if weight_shape is not None else 1.5
+
+    model = _ScoreModel(torch.tensor([2.0, -3.0, 1.0, 0.0, 0.5, -0.5]))
+    weighting = Weighting()
+    labels = [torch.tensor([1.0, 0.0, 0.0, 2.0]), torch.tensor([1.0, 0.0])]
+    if tied_labels:
+        labels = [torch.ones_like(row) for row in labels]
+    actual = LambdaLoss(model, weighting_scheme=weighting, k=k, sigma=1.3, mini_batch_size=3)(
+        (["query a", "query b"], [["0", "1", "2", "3"], ["4", "5"]]), labels
+    )
+
+    # Independently enumerate valid pairs in predicted rank order. The shorter second
+    # list checks that padding never contributes to either parameter's gradient.
+    scores = model.scores.detach().double().requires_grad_()
+    weight = weighting.weight.detach().double().requires_grad_() if weight_shape is not None else None
+    broadcast_weight = weight.expand(2, 4, 4) if weight is not None else None
+    pair_losses = []
+    for batch_index, (row_scores, row_labels) in enumerate(zip(scores.split([4, 2]), labels)):
+        order = row_scores.argsort(descending=True)
+        for i, first in enumerate(order):
+            for j, second in enumerate(order):
+                if row_labels[first] > row_labels[second] and (k is None or i < k or j < k):
+                    pair_weight = broadcast_weight[batch_index, i, j] if weight is not None else 1.5
+                    pair_losses.append(
+                        pair_weight * torch.nn.functional.softplus(1.3 * (row_scores[second] - row_scores[first]))
+                    )
+    expected = torch.stack(pair_losses).mean() / math.log(2) if pair_losses else scores.sum() * 0
+    if not pair_losses and weight is not None:
+        expected = expected + weight.sum() * 0
+
+    torch.testing.assert_close(actual, expected.float())
+    actual.backward()
+    expected.backward()
+    torch.testing.assert_close(model.scores.grad, scores.grad.float())
+    if weight is not None:
+        torch.testing.assert_close(weighting.weight.grad, weight.grad.float())
+
+
 def test_plistmle_default_weights_for_short_lists():
     mask = torch.arange(4).unsqueeze(0) < torch.arange(1, 5).unsqueeze(1)
     expected = torch.tensor([[0.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0], [3.0, 1.0, 0.0, 0.0], [7.0, 3.0, 1.0, 0.0]])

@@ -296,7 +296,8 @@ class LambdaLoss(nn.Module):
         true_diffs = true_sorted_by_preds[:, :, None] - true_sorted_by_preds[:, None, :]
         padded_pairs_mask = torch.isfinite(true_diffs)
 
-        if not isinstance(self.weighting_scheme, NDCGLoss1Scheme):
+        ndcg_loss1 = isinstance(self.weighting_scheme, NDCGLoss1Scheme)
+        if not ndcg_loss1:
             padded_pairs_mask = padded_pairs_mask & (true_diffs > 0)
 
         # Keep pairs with either document in the top k (LambdaLoss paper, Eq. 18).
@@ -319,7 +320,15 @@ class LambdaLoss(nn.Module):
 
         # Calculate weighted log-probabilities directly to avoid underflow and
         # preserve gradients for strongly misordered pairs.
-        scores_diffs = (logits_matrix_sorted[:, :, None] - logits_matrix_sorted[:, None, :]).clamp(min=-1e8, max=1e8)
+        pair_mask = padded_pairs_mask & ndcg_at_k_mask
+        scores_diffs = logits_matrix_sorted[:, :, None] - logits_matrix_sorted[:, None, :]
+        if not ndcg_loss1:
+            # Only ordered label pairs contribute. Select them before the differentiable
+            # elementwise operations, which would otherwise save all padded/tied pairs.
+            if isinstance(weights, Tensor) and weights.ndim:
+                weights = weights.expand_as(scores_diffs)[pair_mask]
+            scores_diffs = scores_diffs[pair_mask]
+        scores_diffs = scores_diffs.clamp(min=-1e8, max=1e8)
         scores_diffs.masked_fill_(torch.isnan(scores_diffs), 0.0)
         losses = weights * nn.functional.logsigmoid(self.sigma * scores_diffs)
 
@@ -328,7 +337,7 @@ class LambdaLoss(nn.Module):
             losses = losses / math.log(2)
 
         # Apply masks and reduction
-        masked_losses = losses[padded_pairs_mask & ndcg_at_k_mask]
+        masked_losses = losses[pair_mask] if ndcg_loss1 else losses
         loss = -masked_losses.sum() / max(masked_losses.numel(), 1)
         return loss
 
