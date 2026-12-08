@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from copy import deepcopy
 from multiprocessing.reduction import ForkingPickler
 from pathlib import Path
 
@@ -163,3 +164,29 @@ def test_model_can_be_pickled_for_workers_after_paraphrase_evaluation() -> None:
     evaluator(model)
 
     ForkingPickler.dumps(model)
+
+
+@pytest.mark.parametrize("label_format", ["list", "dict"])
+def test_evaluation_does_not_store_unlabeled_pairs(stsb_bert_tiny_model, label_format) -> None:
+    sentences = {
+        "a": "A man is playing a guitar.",
+        "b": "A person plays the guitar.",
+        "c": "A woman is reading a book.",
+        "d": "A dog runs through a field.",
+        "e": "Two children are playing outside.",
+        "f": "A train arrives at the station.",
+    }
+    labels = (
+        {"duplicates_list": [("a", "b")]}
+        if label_format == "list"
+        else {"duplicates_dict": {"a": {"b": True, "c": False}, "b": {"a": True}, "c": {"a": False}}}
+    )
+    evaluator = ParaphraseMiningEvaluator(sentences, **labels, write_csv=False)
+    original_labels = deepcopy(evaluator.duplicates)
+
+    # An evaluator is reused across training epochs, where the mined candidates can change.
+    for similarity_fn_name in ("cosine", "dot"):
+        stsb_bert_tiny_model.similarity_fn_name = similarity_fn_name
+        metrics = evaluator(stsb_bert_tiny_model)
+        assert metrics["recall"] > 0
+        assert evaluator.duplicates == original_labels
