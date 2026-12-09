@@ -1261,6 +1261,53 @@ def test_faiss_corpus_smaller_than_k_with_cross_encoder(
         assert row["negative"] not in positives_per_query[row["query"]]
 
 
+@pytest.mark.parametrize("use_faiss", [False, True])
+@pytest.mark.parametrize("range_max", [4, 50])
+def test_cross_encoder_does_not_rescore_padding(
+    stsb_bert_tiny_model: SentenceTransformer,
+    reranker_bert_tiny_model: CrossEncoder,
+    use_faiss: bool,
+    range_max: int,
+) -> None:
+    if use_faiss:
+        pytest.importorskip("faiss")
+    dataset = Dataset.from_dict({"query": QUERIES[:2], "passage": PASSAGES[:2]})
+    corpus = PASSAGES[:6]
+    sizes = []
+    hook = reranker_bert_tiny_model.register_forward_pre_hook(
+        lambda module, args: sizes.append(args[0]["input_ids"].shape[0])
+    )
+    try:
+        result = mine_hard_negatives(
+            dataset,
+            stsb_bert_tiny_model,
+            corpus=corpus,
+            cross_encoder=reranker_bert_tiny_model,
+            range_max=range_max,
+            num_negatives=2,
+            output_format="n-tuple",
+            output_scores=True,
+            use_faiss=use_faiss,
+            verbose=False,
+        )
+    finally:
+        hook.remove()
+
+    # Each query scores its real candidates and its positive, without evaluating padding.
+    assert sum(sizes) == len(dataset) * (len(corpus) + 1)
+    assert len(result) == len(dataset)
+    for row in result:
+        scores = reranker_bert_tiny_model.predict([(row["query"], document) for document in corpus])
+        positive_index = corpus.index(row["passage"])
+        negative_indices = sorted(
+            (index for index in range(len(corpus)) if index != positive_index),
+            key=lambda index: scores[index],
+            reverse=True,
+        )[:2]
+        assert [row["negative_1"], row["negative_2"]] == [corpus[index] for index in negative_indices]
+        assert row["scores"] == pytest.approx([scores[positive_index], *scores[negative_indices]], abs=1e-5)
+
+
 def test_deprecated_parameters(dataset: Dataset, static_retrieval_mrl_en_v1_model: SentenceTransformer) -> None:
     """Test deprecated parameters: as_triplets and margin."""
     model = static_retrieval_mrl_en_v1_model
@@ -1340,14 +1387,14 @@ def test_multi_process_pool_cleanup(failure: str | None) -> None:
     model.similarity.side_effect = cos_sim
     model.similarity_pairwise.side_effect = pairwise_cos_sim
     cross_encoder = Mock(spec=CrossEncoder)
-    cross_encoder.predict.side_effect = [torch.tensor([0.9, 0.1, 0.1]), torch.tensor([0.9])]
+    cross_encoder.predict.side_effect = [torch.tensor([0.9, 0.1]), torch.tensor([0.9])]
     error = RuntimeError("simulated inference failure")
     if failure in ("encode_document", "encode_query"):
         getattr(model, failure).side_effect = error
     elif failure == "candidates":
         cross_encoder.predict.side_effect = error
     elif failure == "positives":
-        cross_encoder.predict.side_effect = [torch.tensor([0.9, 0.1, 0.1]), error]
+        cross_encoder.predict.side_effect = [torch.tensor([0.9, 0.1]), error]
 
     kwargs = dict(
         dataset=dataset,
