@@ -126,6 +126,21 @@ class ADRMSELoss(nn.Module):
         # Each valid diagonal contributes sigmoid(0) = 0.5. Subtract it to exclude the self-term
         return 1.0 + pairwise.sum(dim=2) - 0.5 * mask.float()
 
+    @staticmethod
+    def _label_ranks(labels: Tensor, mask: Tensor) -> Tensor:
+        """Average descending label ranks using linear temporary storage."""
+        # NaNs contribute to neither comparison in the rank definition.
+        label_is_nan = labels.isnan()
+        valid = mask & ~label_is_nan
+        num_docs = valid.sum(dim=-1, keepdim=True)
+        sorted_labels = labels.masked_fill(~valid, float("inf")).sort(dim=-1).values
+        # Clamping excludes padding, including when a real label is also +inf.
+        lower = torch.searchsorted(sorted_labels, labels, right=False).minimum(num_docs)
+        upper = torch.searchsorted(sorted_labels, labels, right=True).minimum(num_docs)
+        greater = (num_docs - upper).float()
+        equal = (upper - lower).float()
+        return (greater + (equal + 1.0) / 2.0).masked_fill(label_is_nan, 0.5)
+
     def forward(
         self,
         inputs: list[list[str] | list[list[str]]],
@@ -201,12 +216,7 @@ class ADRMSELoss(nn.Module):
         # documents sharing a label share a fractional target rank that the ApproxRank
         # can attain when the model assigns tied docs equal scores. Padded positions are
         # excluded from the counts via the mask and are masked out of the loss later.
-        labels_j = labels_matrix.unsqueeze(1)
-        labels_i = labels_matrix.unsqueeze(2)
-        valid_j = mask.unsqueeze(1)
-        greater = ((labels_j > labels_i) & valid_j).sum(dim=-1).float()
-        equal = ((labels_j == labels_i) & valid_j).sum(dim=-1).float()
-        true_ranks = greater + (equal + 1.0) / 2.0
+        true_ranks = self._label_ranks(labels_matrix, mask)
 
         approx_ranks = self.approximate_ranks(logits_matrix, mask)
 
