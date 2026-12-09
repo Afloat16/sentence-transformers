@@ -96,6 +96,48 @@ def test_listwise_loss_is_padding_invariant(reranker_bert_tiny_model_v54: CrossE
     assert torch.allclose(loss_batched, (loss_a + loss_b) / 2, atol=1e-5)
 
 
+@pytest.mark.parametrize("loss_cls", LISTWISE_LOSSES)
+@pytest.mark.parametrize("mini_batch_size, expected_sizes", [(None, [2, 2, 1]), (0, [5]), (-1, [5]), (3, [3, 2])])
+def test_listwise_trainer_respects_mini_batch_size(
+    reranker_bert_tiny_model_v54: CrossEncoder, loss_cls, mini_batch_size, expected_sizes, tmp_path
+):
+    from datasets import Dataset
+
+    from sentence_transformers.cross_encoder import CrossEncoderTrainer, CrossEncoderTrainingArguments
+
+    model = reranker_bert_tiny_model_v54
+    dataset = Dataset.from_dict(
+        {
+            "query": ["What is Python?", "What is PyTorch?"],
+            "documents": [["A programming language.", "A snake."], ["A framework.", "A lunch box.", "A board game."]],
+            "labels": [[1.0, 0.0], [2.0, 1.0, 0.0]],
+        }
+    )
+    trainer = CrossEncoderTrainer(
+        model=model,
+        loss=loss_cls(model, mini_batch_size=mini_batch_size),
+        train_dataset=dataset,
+        args=CrossEncoderTrainingArguments(
+            output_dir=str(tmp_path),
+            max_steps=1,
+            per_device_train_batch_size=2,
+            use_cpu=True,
+            save_strategy="no",
+            report_to="none",
+            disable_tqdm=True,
+        ),
+    )
+    sizes = []
+    hook = model.register_forward_pre_hook(lambda module, args: sizes.append(args[0]["input_ids"].shape[0]))
+    try:
+        result = trainer.train()
+    finally:
+        hook.remove()
+
+    assert sizes == expected_sizes
+    assert math.isfinite(result.training_loss)
+
+
 class _ScoreModel(CrossEncoder):
     def __init__(self, scores):
         torch.nn.Module.__init__(self)
