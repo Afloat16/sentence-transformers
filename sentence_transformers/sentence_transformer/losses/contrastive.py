@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from enum import Enum
 from typing import Any
 
+import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
@@ -31,6 +32,7 @@ class ContrastiveLoss(nn.Module):
         """
         Contrastive loss. Expects as input two texts and a label of either 0 or 1. If the label == 1, then the distance between the
         two embeddings is reduced. If the label == 0, then the distance between the embeddings is increased.
+        Boolean labels are also accepted, with True for positive pairs and False for negative pairs.
 
         Args:
             model: SentenceTransformer model
@@ -109,6 +111,8 @@ class ContrastiveLoss(nn.Module):
                 f"but got {labels.numel()} labels with shape {tuple(labels.shape)}."
             )
         labels = labels.view(-1)
+        if labels.dtype == torch.bool:
+            labels = labels.float()
         if not self._checked_labels:
             self._checked_labels = True
             if labels.ne(0).logical_and(labels.ne(1)).any().item():
