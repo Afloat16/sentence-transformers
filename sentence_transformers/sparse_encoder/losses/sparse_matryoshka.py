@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from typing import Any
 
@@ -161,10 +162,23 @@ class SparseMatryoshkaLoss(nn.Module):
         if self.n_dims_per_step > 0 and self.n_dims_per_step < len(dim_indices):
             dim_indices = random.sample(dim_indices, self.n_dims_per_step)
 
+        budgets = [self.query_max_active_dims] + [self.max_active_dims] * (len(embeddings) - 1)
+        remaining = [Counter(budget[idx] for idx in dim_indices) for budget in budgets]
+        # Share identical pruning graphs within this forward, retaining each result only until its last use.
+        pruned_cache: list[dict[int | None, Tensor]] = [{} for _ in embeddings]
         total: Tensor | dict[str, Tensor] | None = None
         for idx in dim_indices:
-            pruned = [select_max_active_dims(embeddings[0], self.query_max_active_dims[idx])]
-            pruned += [select_max_active_dims(embedding, self.max_active_dims[idx]) for embedding in embeddings[1:]]
+            pruned = []
+            for column, (embedding, budget) in enumerate(zip(embeddings, budgets)):
+                dim = budget[idx]
+                cache = pruned_cache[column]
+                value = cache[dim] if dim in cache else select_max_active_dims(embedding, dim)
+                remaining[column][dim] -= 1
+                if remaining[column][dim]:
+                    cache[dim] = value
+                else:
+                    cache.pop(dim, None)
+                pruned.append(value)
             loss = self.loss.compute_loss_from_embeddings(pruned, labels)
             weight = self.matryoshka_weights[idx] * len(self.max_active_dims) / len(dim_indices)
             if isinstance(loss, dict):
