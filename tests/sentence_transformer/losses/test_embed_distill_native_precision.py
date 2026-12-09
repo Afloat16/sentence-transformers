@@ -56,16 +56,21 @@ def test_native_low_precision_distillation_keeps_teacher_targets(dtype: torch.dt
     bias = model[2].linear.bias
     hook = bias.register_hook(lambda gradient: gradients.append(gradient.detach().clone()))
     initial_bias = bias.detach().clone()
+    # The update must exceed the parameter dtype's rounding interval. L2 has unit-norm
+    # gradients; MSE and cosine gradients shrink with the small teacher-student difference.
+    learning_rate = 0.01 if metric == "l2" else 32.0
+    optimizer = torch.optim.SGD(model.parameters(), lr=learning_rate)
     trainer = SentenceTransformerTrainer(
         model=model,
         loss=loss,
+        optimizers=(optimizer, None),
         train_dataset=Dataset.from_dict({"sentence": texts, "label": targets.tolist()}),
         args=SentenceTransformerTrainingArguments(
             output_dir=str(tmp_path),
             max_steps=1,
             per_device_train_batch_size=2,
             use_cpu=True,
-            learning_rate=0.01,
+            learning_rate=learning_rate,
             max_grad_norm=0.0,
             weight_decay=0.0,
             save_strategy="no",
@@ -82,7 +87,11 @@ def test_native_low_precision_distillation_keeps_teacher_targets(dtype: torch.dt
     assert result.training_loss == pytest.approx(expected.item(), rel=1e-5, abs=1e-12)
     assert len(gradients) == 1
     torch.testing.assert_close(gradients[0], expected_bias_gradient, rtol=0, atol=0)
+    expected_bias = torch.add(initial_bias, expected_bias_gradient, alpha=-learning_rate)
+    torch.testing.assert_close(bias, expected_bias, rtol=0, atol=0)
     assert not torch.equal(bias, initial_bias)
+    assert all(torch.isfinite(parameter).all() for parameter in model.parameters())
+    assert torch.isfinite(loss([model.preprocess(texts)], targets))
 
 
 @pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
