@@ -212,11 +212,14 @@ class EmbedDistillLoss(nn.Module):
         """
         losses = []
         for student_emb, teacher_emb in zip(embeddings, teacher_embeddings):
-            dtype = self.projection.weight.dtype if self.projection is not None else student_emb.dtype
-            teacher_emb = teacher_emb.to(device=student_emb.device, dtype=dtype)
-
             if self.projection is not None:
-                student_emb = self.projection(student_emb.to(dtype))
+                student_emb = self.projection(student_emb.to(self.projection.weight.dtype))
+
+            # Keep the targets and distance arithmetic in at least float32. Rounding a teacher
+            # target to a low-precision student can erase the remaining distillation signal.
+            if student_emb.dtype in (torch.float16, torch.bfloat16):
+                student_emb = student_emb.float()
+            teacher_emb = teacher_emb.to(device=student_emb.device, dtype=student_emb.dtype)
 
             if self.distance_metric == "mse":
                 loss = nn.functional.mse_loss(student_emb, teacher_emb)
